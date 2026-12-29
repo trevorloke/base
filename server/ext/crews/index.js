@@ -47,6 +47,8 @@ create index if not exists shift_asks_ws_person_idx on shift_asks (workspace_id,
 
 const DAYS = 14;
 const MAX_ASK = 12;
+// How many short shifts a captain is shown at once.
+const MAX_CAPTAIN_SHIFTS = 5;
 const HOLD = "('assigned', 'confirmed', 'completed')";
 const uuid = () => z.uuid();
 const parseJ = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
@@ -98,6 +100,53 @@ const candidates = async (db, ws, shift) => (await db.query(
 
 const nearestOf = async (db, ws, shift) => nearestFirst(await candidates(db, ws, shift), middleOfTurfs(shift.turfs.map((t) => parseJ(t.polygon))));
 
+// ── A captain and their own crew ──
+// The people on the turfs this member captains (turf_members.captain,
+// ext/blocks), as people on file: matched by the email they sign in with,
+// the captain left out. Empty for anyone who captains nothing.
+const crewOf = async (db, ws, userId) => (await db.query(
+  `select distinct p.id
+     from turf_members cap
+     join turfs t on t.id = cap.turf_id and t.deleted_at is null
+     join turf_members m on m.turf_id = cap.turf_id and m.user_id <> cap.user_id
+     join users u on u.id = m.user_id
+     join persons p on p.workspace_id = cap.workspace_id and p.deleted_at is null and lower(p.email) = lower(u.email)
+    where cap.workspace_id = $1 and cap.user_id = $2 and cap.captain = true`,
+  [ws, userId],
+)).rows.map((r) => r.id);
+const captains = async (db, ws, userId) => (await db.query(
+  `select 1 from turf_members cap join turfs t on t.id = cap.turf_id and t.deleted_at is null
+    where cap.workspace_id = $1 and cap.user_id = $2 and cap.captain = true limit 1`,
+  [ws, userId],
+)).rows.length > 0;
+// Which of a captain's crew could be asked to this shift now (candidates' rule).
+const crewFor = async (db, ws, shift, crew) => {
+  if (!crew.length) return [];
+  const may = new Set((await candidates(db, ws, shift)).map((p) => p.id));
+  return crew.filter((id) => may.has(id));
+};
+
+// A captain's Today: the shifts still short, and for each how many of their
+// own crew could be asked. Counts only: who is free and who is not stays
+// with the desk. { captain: false } for anyone who captains nothing.
+api.get('/crews/captain', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  if (!(await captains(db, ws, ctx.user.id))) return c.json({ captain: false, crew: 0, shifts: [] });
+  const crew = await crewOf(db, ws, ctx.user.id);
+  const short = (await shiftRows(db, ws)).filter((s) => seatsOf(s.capacity, s.filled).short > 0).slice(0, MAX_CAPTAIN_SHIFTS);
+  const shifts = [];
+  for (const s of short) {
+    shifts.push({
+      id: s.id, title: s.title, location: s.location, starts_at: s.starts_at, ends_at: s.ends_at,
+      short: seatsOf(s.capacity, s.filled).short, turfs: s.turfs.map((t) => t.name), can_ask: (await crewFor(db, ws, s, crew)).length,
+      asks: { waiting: s.waiting, yes: s.said_yes, no: s.said_no },
+    });
+  }
+  return c.json({ captain: true, crew: crew.length, shifts });
+});
+
 api.get('/crews/asks', async (c) => {
   const ctx = c.get('ctx');
   const rows = (await c.get('db').query(
@@ -143,6 +192,31 @@ export const actions = {
         asked.push(pid);
       }
       return { asked: asked.length, skipped: new Set(input.person_ids).size - asked.length };
+    },
+  },
+  // A captain asks their own crew: everyone on their turfs who is free
+  // then, has a sign-in and was never asked for this shift. All of them at
+  // once, so a captain picks no one out and learns no one's calendar. The
+  // ask is the desk's own kind (shift_asks): answered on Today, one per
+  // person per shift, no text or email.
+  'crew.askMine': {
+    roles: ['manager', 'treasurer', 'staff', 'volunteer'],
+    input: z.object({ shift_id: uuid() }),
+    handler: async (tx, ctx, input, emit) => {
+      if (!(await captains(tx, ctx.workspaceId, ctx.user.id))) throw httpError(403, 'Only a turf’s captain can ask its crew');
+      const shift = (await shiftRows(tx, ctx.workspaceId, input.shift_id))[0];
+      if (!shift) throw httpError(404, 'shift not found');
+      if (seatsOf(shift.capacity, shift.filled).short < 1) throw httpError(409, 'That shift is full now');
+      const ask = (await crewFor(tx, ctx.workspaceId, shift, await crewOf(tx, ctx.workspaceId, ctx.user.id))).slice(0, MAX_ASK);
+      for (const pid of ask) {
+        const id = newId();
+        await tx.query(
+          'insert into shift_asks (id, workspace_id, shift_id, person_id, asked_by) values ($1, $2, $3, $4, $5)',
+          [id, ctx.workspaceId, shift.id, pid, ctx.user.id],
+        );
+        emit('shift_ask', id, 'create', { shift_id: shift.id, person_id: pid, by_captain: true });
+      }
+      return { asked: ask.length };
     },
   },
   'crew.answer': {

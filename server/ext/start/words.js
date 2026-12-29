@@ -71,6 +71,7 @@ export const W = {
     org_name: "Enter your organization's name, in at most 120 characters.",
     kind: "Choose what you're running: an election campaign, a nonprofit or advocacy group, or a fundraising campaign.",
     office: 'Use at most 120 characters for the office or race.',
+    level: 'Choose the level of the election: municipal, provincial or federal.',
     election_date: 'Enter your election day: today or later.',
     country: 'Choose a country.',
     region: 'Use at most 80 characters for the province or state.',

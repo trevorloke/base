@@ -18,6 +18,9 @@ export const PLANS = Object.freeze(['free']);
 export const KINDS = Object.freeze(['candidate', 'slate', 'nomination', 'organization', 'fundraising']);
 // The three kinds of election campaign: they have an office and an election day.
 export const ELECTION_KINDS = Object.freeze(['candidate', 'slate', 'nomination']);
+// The level of government an election campaign runs for. A form that
+// doesn't ask sends none, and is taken as before (municipal in B.C.).
+export const LEVELS = Object.freeze(['municipal', 'provincial', 'federal']);
 // "What will you do first?" (pick up to three).
 export const FIRST_USES = Object.freeze(['people', 'website', 'events', 'donations', 'volunteers', 'email']);
 
@@ -308,9 +311,21 @@ const lettersOnly = (s) => plainLetters(s).replace(/[^a-z]/g, '');
 const PROVINCE_OF = new Map(Object.entries(PROVINCE_NAMES).flatMap(([code, names]) => [code, ...names].map((n) => [lettersOnly(n), code])));
 export const provinceOf = (region) => PROVINCE_OF.get(lettersOnly(region)) || null;
 
-// The rules a new organization's server starts with: B.C.'s municipal
-// rules for an election campaign in B.C., else none.
-export const jurisdictionOf = ({ country, region, kind }) => (country === 'CA' && region === 'BC' && ELECTION_KINDS.includes(kind) ? 'bc-municipal' : 'none');
+// The rules a new organization's server starts with (server/lib/org.js
+// JURISDICTIONS), for an election campaign in Canada, by its level:
+//
+//   federal, anywhere in Canada    → federal (the Canada Elections Act's limits)
+//   provincial, in B.C.            → bc-provincial
+//   municipal or not said, in B.C. → bc-municipal
+//
+// Anything else starts with none: base.win carries no other province's
+// rules yet, and saying none is better than applying B.C.'s to Ontario.
+export const jurisdictionOf = ({ country, region, kind, level }) => {
+  if (country !== 'CA' || !ELECTION_KINDS.includes(kind)) return 'none';
+  if (level === 'federal') return 'federal';
+  if (region !== 'BC') return 'none';
+  return level === 'provincial' ? 'bc-provincial' : 'bc-municipal';
+};
 
 // ── Time ──
 // A real calendar day, written YYYY-MM-DD.
@@ -371,6 +386,12 @@ export const checkSignup = (body, at) => {
   const election = ELECTION_KINDS.includes(kind);
   // An office and an election day for an election campaign; neither for anyone else.
   const office = election ? within('office', 120, { need: false }) : null;
+  // The level only an election campaign has. Not asked, it is null; asked, it is one of the three.
+  let level = null;
+  if (election && b.level !== undefined && b.level !== null && b.level !== '') {
+    if (LEVELS.includes(b.level)) level = b.level;
+    else errors.level = W.field.level;
+  }
   const tz = timeZoneOf(b.tz);
   if (!tz) errors.tz = W.field.tz;
   let electionDate = null;
@@ -397,8 +418,8 @@ export const checkSignup = (body, at) => {
   const firstUse = Array.isArray(b.first_use) ? [...new Set(b.first_use.filter((u) => FIRST_USES.includes(u)))].slice(0, 3) : [];
   const ok = Object.keys(errors).length === 0;
   const data = ok ? {
-    name, email, phone, org_name: orgName, kind, office, election_date: electionDate, country, region, city, tz, slug,
-    first_use: firstUse, terms_version: TERMS_VERSION, jurisdiction: jurisdictionOf({ country, region, kind }),
+    name, email, phone, org_name: orgName, kind, office, level, election_date: electionDate, country, region, city, tz, slug,
+    first_use: firstUse, terms_version: TERMS_VERSION, jurisdiction: jurisdictionOf({ country, region, kind, level }),
   } : null;
   return { ok, data, errors };
 };

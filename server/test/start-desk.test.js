@@ -420,7 +420,7 @@ test('the form: every field checked, with words that say what to fix', async () 
   assert.equal(kept1.region, 'BC');
   assert.equal(kept1.jurisdiction, 'bc-municipal');
   assert.deepEqual(kept1.first_use, ['people', 'email', 'events']);
-  assert.deepEqual(Object.keys(kept1).sort(), ['city', 'country', 'election_date', 'email', 'first_use', 'jurisdiction', 'kind', 'name', 'office',
+  assert.deepEqual(Object.keys(kept1).sort(), ['city', 'country', 'election_date', 'email', 'first_use', 'jurisdiction', 'kind', 'level', 'name', 'office',
     'org_name', 'phone', 'region', 'slug', 'terms_version', 'tz'], 'nothing else the form sent');
   for (const [region, code] of [['B.C.', 'BC'], ['bc', 'BC'], ['Colombie-Britannique', 'BC'], ['Québec', 'QC'], ['P.E.I.', 'PE'], ['Ontario', 'ON']]) {
     assert.equal(rules.checkSignup(form({ region }), at).data.region, code, region);
@@ -436,6 +436,20 @@ test('the form: every field checked, with words that say what to fix', async () 
     assert.equal(d.jurisdiction, 'none', `${kind}: no B.C. limits`);
   }
   for (const kind of ['slate', 'nomination']) assert.equal(rules.checkSignup(form({ kind }), at).data.jurisdiction, 'bc-municipal', kind);
+  // The level of the election sets the rules: federal anywhere in Canada, provincial and municipal in B.C. alone.
+  assert.equal(kept1.level, null, 'a form that does not ask sends none, and B.C. is municipal as before');
+  for (const [over, jurisdiction] of [
+    [{ level: 'municipal' }, 'bc-municipal'], [{ level: 'provincial' }, 'bc-provincial'], [{ level: 'federal' }, 'federal'],
+    [{ level: 'federal', region: 'ON' }, 'federal'], [{ level: 'provincial', region: 'ON' }, 'none'], [{ level: 'municipal', region: 'AB' }, 'none'],
+    [{ level: 'federal', country: 'US', region: 'WA' }, 'none'], [{ level: 'federal', kind: 'organization' }, 'none'], [{ level: '' }, 'bc-municipal'],
+  ]) {
+    const d = rules.checkSignup(form(over), at).data;
+    assert.equal(d.jurisdiction, jurisdiction, JSON.stringify(over));
+    assert.equal(d.level, over.kind === 'organization' ? null : over.level || null, JSON.stringify(over));
+  }
+  assert.deepEqual(Object.keys(rules.checkSignup(form({ level: 'county' }), at).errors), ['level']);
+  assert.equal(rules.checkSignup(form({ level: 'county', kind: 'organization' }), at).ok, true, 'no level to get wrong outside an election');
+
   assert.equal(rules.checkSignup(form({ office: '' }), at).data.office, null, 'the office may be left empty');
   assert.equal(rules.checkSignup(form({ plan: undefined, phone: '' }), at).ok, true, 'plan and phone may be left out');
   assert.equal(rules.checkSignup(form({ tz: 'america/vancouver' }), at).data.tz, 'America/Vancouver');

@@ -19,6 +19,7 @@ export const AREAS = Object.freeze({
   membership: 'app',
   audience: 'app',
   activity: 'app',
+  signs: 'app',
   city: 'app',
   crews: 'app',
   myblocks: 'app',

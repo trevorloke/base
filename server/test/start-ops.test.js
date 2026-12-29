@@ -674,7 +674,7 @@ test('the paid rows, as a ready server is set up from them: oldest first, each h
   assert.equal(r.json.ok, true);
   assert.deepEqual(r.json.rows.map((x) => x.id), [bc.id, on.id, us.id], 'oldest paid first');
   assert.deepEqual(r.json.rows[0], {
-    id: bc.id, slug: bc.slug, kind: 'candidate', org_name: 'Larkspur for Council', office: 'City council', election_date: '2030-10-19',
+    id: bc.id, slug: bc.slug, kind: 'candidate', org_name: 'Larkspur for Council', office: 'City council', level: null, election_date: '2030-10-19',
     country: 'CA', region: 'BC', city: 'Surrey', tz: 'America/Vancouver', jurisdiction: 'bc-municipal', province: 'BC',
     public_url: `https://${bc.slug}.base.win`, first_use: ['people', 'events'], admin: { name: 'Avery Chen', email: bc.email, phone: PHONE },
     terms: { version: TERMS_VERSION, accepted_at: bc.terms_at.toISOString() }, paid_at: bc.paid_at.toISOString(), livemode: true,
@@ -1313,5 +1313,21 @@ test('no answer or log line gives away a link, the sealed link, or an applicantâ
   for (const line of logged) {
     for (const secret of [...linkTokens, ...sealed, ...emails, PHONE, '604-555-0199']) assert.ok(!line.includes(secret), `the log holds ${secret.slice(0, 8)}â€¦: ${line.slice(0, 120)}`);
     assert.doesNotMatch(line, /#t=|bw-ops\.v1\./, line.slice(0, 120));
+  }
+});
+
+test('a paid row carries its level, and the rules that follow: federal anywhere in Canada, provincial in B.C.', async () => {
+  await setAside();
+  const ago = (m) => new Date(Date.now() - m * MINUTE);
+  const fed = await rowIn('paid', { level: 'federal', region: 'ON', city: 'Ottawa', tz: 'America/Toronto', office: 'Member of Parliament', paid_at: ago(3) });
+  const prov = await rowIn('paid', { level: 'provincial', office: 'MLA', paid_at: ago(2) });
+  const elsewhere = await rowIn('paid', { level: 'provincial', region: 'ON', paid_at: ago(1) });
+  const r = await ops('paid', { limit: 5 });
+  assert.deepEqual(r.json.rows.map((x) => [x.id, x.level, x.jurisdiction, x.province]),
+    [[fed.id, 'federal', 'federal', 'ON'], [prov.id, 'provincial', 'bc-provincial', 'BC'], [elsewhere.id, 'provincial', 'none', 'ON']]);
+  // The ready server's set-up takes each as it comes.
+  for (const row of r.json.rows) {
+    const setUp = bootstrapV2Input.safeParse(setUpBody(row));
+    assert.ok(setUp.success, JSON.stringify(setUp.error?.issues));
   }
 });

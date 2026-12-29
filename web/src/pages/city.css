@@ -27,3 +27,12 @@
 .city-turfs__about { margin: 0 0 var(--s-2); font-size: 14px; color: var(--text-2); }
 .city-swatch { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; border-radius: 3px; background: var(--ok); border: 1px solid rgb(0 0 0 / 25%); vertical-align: -2px; }
 .city-table td { overflow-wrap: anywhere; }
+/* What the map covers (Scope in City.jsx). */
+.city-scope { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+.city-scope fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: var(--s-2); min-width: 0; }
+.city-scope legend { padding: 0; margin-bottom: var(--s-2); font-weight: 600; }
+.city-scope__one { display: flex; align-items: flex-start; gap: var(--s-2); min-height: var(--ctl); cursor: pointer; }
+.city-scope__one input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.city-scope__about { display: block; color: var(--text-2); font-size: 14px; }
+.city-scope__pct { max-width: 6em; padding: 8px 10px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }
+.city-captain { min-height: var(--ctl); max-width: 100%; padding: 6px 8px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }

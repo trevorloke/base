@@ -118,6 +118,12 @@
         <option value="nomination">A nomination or leadership race</option>
       </select></div>
     <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" maxlength="120" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
+    <div class="field" id="level-field" hidden><label for="level">Level of election</label>
+      <select id="level" name="level">
+        <option value="municipal" selected>Municipal: a city, town, district or school board</option>
+        <option value="provincial">Provincial or territorial</option>
+        <option value="federal">Federal</option>
+      </select><p class="hint">This sets which contribution rules your workspace starts with. You can change it later.</p><p class="err" id="err-level"></p></div>
     <div class="field" id="office-field" hidden><label for="office">Office or race <span class="opt">optional</span></label><input id="office" name="office" maxlength="120" placeholder="City council, Ward 3"><p class="err" id="err-office"></p></div>
     <div class="row">
       <div class="field"><label for="country">Country</label>
@@ -291,7 +297,7 @@
   const election = () => $("kind").value === "political";
   const kind = () => ({ political: $("race").value, nonprofit: "organization", fundraising: "fundraising" })[$("kind").value] || "";
   // An election campaign gives its election day; the browser asks for it only while its box shows.
-  const showKind = () => { for (const id of ["race-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); };
+  const showKind = () => { for (const id of ["race-field", "level-field", "office-field", "date-field"]) $(id).hidden = !election(); $("election_date").required = election(); };
   $("kind").addEventListener("change", showKind);
 
   // Where: a country by its two letters, and in Canada the province by its
@@ -378,7 +384,7 @@
     // The waiting list keeps no phone number: none is sent for it.
     if (desk.mode !== "waitlist") put("phone", v("phone"));
     put("region", canada() ? $("province").value : v("region"));
-    if (election()) { put("office", v("office")); put("election_date", $("election_date").value); }
+    if (election()) { put("office", v("office")); put("level", $("level").value); put("election_date", $("election_date").value); }
     put("turnstile_token", (document.querySelector('[name="cf-turnstile-response"]') || {}).value);
     put("preview", preview);
     // This browser's own last sign-up (this tab's first), by its id and the

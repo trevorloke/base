@@ -233,6 +233,7 @@ const paidRow = (r) => ({
   kind: r.kind,
   org_name: r.org_name,
   office: r.office ?? null,
+  level: r.level ?? null,
   election_date: r.election_date == null ? null : iso(r.election_date).slice(0, 10),
   country: r.country,
   region: r.region ?? null,

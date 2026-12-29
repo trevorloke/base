@@ -25,6 +25,7 @@ import { at } from '../../base.js';
 import { Dialog, MoreMenu } from './Bits.jsx';
 import { useSitePictures } from './useSite.js';
 import { isSiteLink, ownLabel, tidyLink } from './builder.js';
+import { t as ft } from '../../insights-words.js';
 
 export const uploadSitePicture = (file) => uploadImage(file, 'site.picture');
 // A section's or a post's picture: with its smaller copies (480, 960 and
@@ -44,7 +45,7 @@ const pictureValue = (m, alt = '') => ({
   ...(m.sizes?.length ? { sizes: m.sizes } : {}),
 });
 const domId = (s) => String(s).replace(/[^A-Za-z0-9_-]+/g, '-');
-const LINK_HINT = 'A page of the site (/donate, /#m-join) or a full address (https://…)';
+const linkHint = () => ft('website.f.linkHint');
 
 function Problem({ id, text }) {
   if (!text) return null;
@@ -63,12 +64,12 @@ export function TextField({ id, label, value, onChange, max, error, hint, multil
   const Tag = multiline ? 'textarea' : 'input';
   return (
     <div className="field wb-field">
-      <label htmlFor={id}>{label}{required && <span className="wb-req"> (needed to publish)</span>}</label>
+      <label htmlFor={id}>{label}{required && <span className="wb-req"> {ft('website.f.needed')}</span>}</label>
       <Tag id={id} className="input" value={v} maxLength={max || undefined} rows={multiline ? rows : undefined}
         type={multiline ? undefined : 'text'} placeholder={placeholder} aria-invalid={error ? 'true' : undefined}
         aria-describedby={describe(hintId, countId, errId)} onChange={(e) => onChange(e.target.value)} />
       {hint && <p className="wb-field__hint" id={hintId}>{hint}</p>}
-      {near && <p className="wb-field__count" id={countId}>{v.length} of {max}</p>}
+      {near && <p className="wb-field__count" id={countId}>{ft('website.f.count', { count: String(v.length), max: String(max) })}</p>}
       <Problem id={errId} text={error} />
     </div>
   );
@@ -78,13 +79,13 @@ export function TextField({ id, label, value, onChange, max, error, hint, multil
 export function UrlField({ id, label, value, onChange, error, required, pages = [] }) {
   const [touched, setTouched] = useState(false);
   const v = value ?? '';
-  const own = touched && !isSiteLink(v) ? LINK_HINT : null;
+  const own = touched && !isSiteLink(v) ? linkHint() : null;
   const shown = error || own;
   const errId = shown ? `${id}-err` : null;
   const listId = pages.length ? `${id}-pages` : undefined;
   return (
     <div className="field wb-field">
-      <label htmlFor={id}>{label}{required && <span className="wb-req"> (needed to publish)</span>}</label>
+      <label htmlFor={id}>{label}{required && <span className="wb-req"> {ft('website.f.needed')}</span>}</label>
       <input id={id} className="input" type="text" inputMode="url" autoComplete="off" spellCheck={false} maxLength={500}
         value={v} list={listId} placeholder="/page or https://…" aria-invalid={shown ? 'true' : undefined} aria-describedby={describe(errId)}
         onChange={(e) => onChange(e.target.value)}
@@ -106,9 +107,9 @@ function LinkField({ id, label, value, onChange, errors, path, pages }) {
     <fieldset className="wb-group">
       <legend>{label}</legend>
       <div className="form-row">
-        <TextField id={`${id}-label`} label="Words on it" max={60} value={v.label} error={errors?.[`${path}.label`]}
+        <TextField id={`${id}-label`} label={ft('website.f.linkWords')} max={60} value={v.label} error={errors?.[`${path}.label`]}
           onChange={(label2) => onChange({ ...v, label: label2 })} />
-        <UrlField id={`${id}-href`} label="Goes to" value={v.href} error={errors?.[`${path}.href`] || errors?.[path]} pages={pages}
+        <UrlField id={`${id}-href`} label={ft('website.f.goesTo')} value={v.href} error={errors?.[`${path}.href`] || errors?.[path]} pages={pages}
           onChange={(href) => onChange({ ...v, href })} />
       </div>
     </fieldset>
@@ -150,31 +151,31 @@ export function ImageField({ id, label, value, onChange, error, altError, requir
   const noAlt = v.url && !v.decorative && !String(v.alt || '').trim();
   return (
     <fieldset className="wb-group wb-image" aria-describedby={describe(errId)}>
-      <legend>{label}{required && <span className="wb-req"> (needed to publish)</span>}</legend>
+      <legend>{label}{required && <span className="wb-req"> {ft('website.f.needed')}</span>}</legend>
       {hint && <p className="wb-field__hint">{hint}</p>}
       <div className="wb-image__row">
         {v.url && !plain ? <FocusSpot id={id} v={v} onChange={onChange} /> : (
           <div className="wb-image__thumb" data-empty={v.url ? undefined : ''}>
-            {v.url ? <img src={at(v.url)} alt={v.alt ? `Chosen: ${v.alt}` : 'The chosen picture'} loading="lazy" /> : <span aria-hidden="true">No picture</span>}
+            {v.url ? <img src={at(v.url)} alt={v.alt ? ft('website.f.pic.chosenAlt', { alt: v.alt }) : ft('website.f.pic.chosen')} loading="lazy" /> : <span aria-hidden="true">{ft('website.f.pic.none')}</span>}
           </div>
         )}
         <div className="wb-image__tools">
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={pick} />
           <button type="button" id={`${id}-upload`} className="btn wb-tap" disabled={busy} onClick={() => file.current?.click()}>
-            {busy ? 'Uploading…' : v.url ? 'Upload another' : 'Upload a picture'}
+            {busy ? ft('website.f.pic.uploading') : v.url ? ft('website.f.pic.another') : ft('website.f.pic.upload')}
           </button>
-          <button type="button" className="btn btn-quiet wb-tap" onClick={() => setPicking(true)}>Choose one uploaded</button>
-          {v.url && <button type="button" className="btn btn-quiet wb-tap" onClick={() => onChange({ url: '', alt: '' })}>Remove</button>}
+          <button type="button" className="btn btn-quiet wb-tap" onClick={() => setPicking(true)}>{ft('website.f.pic.choose')}</button>
+          {v.url && <button type="button" className="btn btn-quiet wb-tap" onClick={() => onChange({ url: '', alt: '' })}>{ft('website.f.remove')}</button>}
         </div>
       </div>
       <Problem id={errId} text={errText} />
       {v.url && !v.decorative && (
-        <TextField id={`${id}-alt`} label="Describe the picture for people who can’t see it" max={300} value={v.alt}
-          error={altError} hint={noAlt ? 'Say it in a few words, like “Volunteers knocking on doors on a sunny afternoon”.' : null}
+        <TextField id={`${id}-alt`} label={ft('website.f.pic.alt')} max={300} value={v.alt}
+          error={altError} hint={noAlt ? ft('website.f.pic.altHint') : null}
           onChange={(alt) => onChange({ ...v, alt })} />
       )}
       {v.url && !plain && (
-        <ToggleField id={`${id}-deco`} label="Decorative (says nothing new)" value={v.decorative === true}
+        <ToggleField id={`${id}-deco`} label={ft('website.f.pic.deco')} value={v.decorative === true}
           onChange={(on) => { const { decorative, ...rest } = v; onChange(on ? { ...rest, decorative: true } : rest); }} />
       )}
       {picking && <PicturePicker onClose={() => setPicking(false)} onPick={(p) => { setPicking(false); onChange(plain ? { url: p.url, alt: v.alt || '' } : pictureValue(p, v.alt || '')); }} />}
@@ -202,7 +203,7 @@ function FocusSpot({ id, v, onChange }) {
   return (
     <button type="button" id={`${id}-focus`} className="wb-image__thumb wb-focus" onClick={tap}
       onKeyDown={(e) => { const k = keys[e.key]; if (k) { e.preventDefault(); set(f.x + k[0], f.y + k[1]); } }}
-      aria-label={`The spot to keep in view: ${f.x}% across, ${f.y}% down. Tap the picture, or use the arrow keys.`}>
+      aria-label={ft('website.f.pic.spot', { x: String(f.x), y: String(f.y) })}>
       <img src={at(v.url)} alt="" loading="lazy" />
       <span className="wb-focus__dot" style={{ left: `${f.x}%`, top: `${f.y}%` }} aria-hidden="true" />
     </button>
@@ -213,10 +214,10 @@ function PicturePicker({ onClose, onPick }) {
   const q = useSitePictures(true);
   const pics = q.data?.pictures || [];
   return (
-    <Dialog open title="Choose a picture" onClose={onClose} wide>
-      {q.isPending && <p className="muted">Loading…</p>}
+    <Dialog open title={ft('website.f.pic.pick')} onClose={onClose} wide>
+      {q.isPending && <p className="muted">{ft('website.f.loading')}</p>}
       {q.isError && <p className="error" role="alert">{q.error.message}</p>}
-      {q.isSuccess && pics.length === 0 && <p className="ops-empty">Nothing uploaded yet. Use “Upload a picture”.</p>}
+      {q.isSuccess && pics.length === 0 && <p className="ops-empty">{ft('website.f.pic.empty')}</p>}
       {pics.length > 0 && (
         <ul className="wb-pics">
           {pics.map((p) => (
@@ -349,12 +350,12 @@ function WordsField({ id, label, value, onChange, max, itemMax, error }) {
         </ul>
       )}
       <div className="wb-words__add">
-        <label htmlFor={id} className="ws-sr">Add to {label}</label>
+        <label htmlFor={id} className="ws-sr">{ft('website.f.words.addTo', { label })}</label>
         <input id={id} className="input" type="text" value={typing} maxLength={(itemMax || 80) * 3} disabled={full}
-          placeholder={full ? `That’s the most (${max})` : 'Type, then Enter'}
+          placeholder={full ? ft('website.f.most', { max: String(max) }) : ft('website.f.words.type')}
           onChange={(e) => setTyping(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <button type="button" className="btn wb-tap" disabled={full || !typing.trim()} onClick={add}>Add</button>
+        <button type="button" className="btn wb-tap" disabled={full || !typing.trim()} onClick={add}>{ft('website.f.words.add')}</button>
       </div>
       <Problem id={errId} text={error} />
     </fieldset>
@@ -427,7 +428,7 @@ export function ListField({ id, f, value, onChange, errors, path, ctx }) {
     next.splice(j, 0, x);
     onChange(next);
     setOpen(new Set());
-    ctx?.announce?.(`Moved to ${j + 1} of ${items.length}`);
+    ctx?.announce?.(ft('website.f.list.moved', { place: String(j + 1), total: String(items.length) }));
   };
   const move = (i, d) => moveTo(i, i + d);
   const dnd = useDragDrop({
@@ -468,20 +469,20 @@ export function ListField({ id, f, value, onChange, errors, path, ctx }) {
                 data-drop-key={dropKey} data-over={dnd.over(dropKey)} data-picked={isPicked ? '' : undefined}>
                 <div className="wb-list__head">
                   <button type="button" className="wb-handle" {...dnd.itemProps({ id: `${id}:${i}`, i, label: name })}
-                    aria-label={isPicked ? `${name}: picked up — choose where it goes` : `Move ${name}`}>
+                    aria-label={isPicked ? ft('website.f.list.picked', { name }) : ft('website.f.list.move', { name })}>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
                   </button>
                   <button type="button" className="wb-list__toggle" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => toggle(i)}>
                     <span className="wb-list__sum">{name}</span>
-                    {bad && <span className="chip chip-danger">Needs a look</span>}
+                    {bad && <span className="chip chip-danger">{ft('website.f.list.bad')}</span>}
                   </button>
                   {dnd.picked && !isPicked ? (
-                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(dropKey)}>Move here</button>
+                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(dropKey)}>{ft('website.f.list.here')}</button>
                   ) : (
-                    <MoreMenu label={`More for ${name}`} items={[
-                      i > 0 && { label: 'Move up', onClick: () => move(i, -1) },
-                      i < items.length - 1 && { label: 'Move down', onClick: () => move(i, 1) },
-                      { label: 'Remove', onClick: () => remove(i), danger: true },
+                    <MoreMenu label={ft('website.f.list.more', { name })} items={[
+                      i > 0 && { label: ft('website.f.list.up'), onClick: () => move(i, -1) },
+                      i < items.length - 1 && { label: ft('website.f.list.down'), onClick: () => move(i, 1) },
+                      { label: ft('website.f.remove'), onClick: () => remove(i), danger: true },
                     ]} />
                   )}
                 </div>
@@ -501,7 +502,7 @@ export function ListField({ id, f, value, onChange, errors, path, ctx }) {
       )}
       <div className="wb-ghost" ref={dnd.ghostRef} hidden={!dnd.dragging} aria-hidden="true">{dnd.dragging?.label}</div>
       <button type="button" className="btn wb-tap wb-list__add" disabled={full} onClick={add}>
-        {full ? `That’s the most (${f.max})` : `Add ${/^[aeiou]/i.test(one) ? 'an' : 'a'} ${one}`}
+        {full ? ft('website.f.most', { max: String(f.max) }) : ft(/^[aeiou]/i.test(one) ? 'website.f.list.addAn' : 'website.f.list.addA', { one })}
       </button>
     </fieldset>
   );
@@ -515,18 +516,18 @@ function CampaignField({ id, label, value, kinds, onChange, error, required, cam
   const missing = value && !(campaigns || []).some((c) => c.id === value);
   return (
     <div className="field wb-field">
-      <label htmlFor={id}>{label}{required && <span className="wb-req"> (needed to publish)</span>}</label>
+      <label htmlFor={id}>{label}{required && <span className="wb-req"> {ft('website.f.needed')}</span>}</label>
       {/* One made in another tab since: read again when the box is opened. */}
       <select id={id} className="input" value={value || ''} aria-invalid={error ? 'true' : undefined} aria-describedby={describe(errId)}
         onChange={(e) => onChange(e.target.value)} onFocus={() => refresh?.()}>
-        <option value="">Pick one…</option>
-        {missing && <option value={value}>{campaigns ? '(one that’s gone — pick another)' : 'Loading…'}</option>}
+        <option value="">{ft('website.f.camp.pick')}</option>
+        {missing && <option value={value}>{campaigns ? ft('website.f.camp.gone') : ft('website.f.loading')}</option>}
         {list.map((c) => (
-          <option key={c.id} value={c.id}>{c.kind === 'pledge' ? 'Pledge' : 'Petition'}: {c.title}{c.status === 'closed' ? ' (closed)' : ''}</option>
+          <option key={c.id} value={c.id}>{ft(`website.f.camp.${c.kind === 'pledge' ? 'pledge' : 'petition'}${c.status === 'closed' ? 'Closed' : ''}`, { title: c.title })}</option>
         ))}
       </select>
       <p className="wb-field__hint">
-        <Link to="/website/petitions?new=1" target="_blank" rel="noopener">New petition or pledge<span aria-hidden="true"> ↗</span><span className="ws-sr"> (opens a new tab)</span></Link>
+        <Link to="/website/petitions?new=1" target="_blank" rel="noopener">{ft('website.f.camp.new')}<span aria-hidden="true"> ↗</span><span className="ws-sr"> {ft('website.ms.newTab')}</span></Link>
       </p>
       <Problem id={errId} text={error} />
     </div>
@@ -538,11 +539,11 @@ function PageField({ id, label, value, onChange, error, required, pages = [] }) 
   const errId = error ? `${id}-err` : null;
   return (
     <div className="field wb-field">
-      <label htmlFor={id}>{label}{required && <span className="wb-req"> (needed to publish)</span>}</label>
+      <label htmlFor={id}>{label}{required && <span className="wb-req"> {ft('website.f.needed')}</span>}</label>
       <select id={id} className="input" value={value || ''} aria-invalid={error ? 'true' : undefined} aria-describedby={describe(errId)}
         onChange={(e) => onChange(e.target.value)}>
-        <option value="">Pick a page…</option>
-        {pages.map((p) => <option key={p.slug} value={p.slug}>{p.title} ({p.slug === 'home' ? '/' : `/${p.slug}`}){p.status !== 'published' ? ' — not on the site yet' : ''}</option>)}
+        <option value="">{ft('website.f.page.pick')}</option>
+        {pages.map((p) => <option key={p.slug} value={p.slug}>{ft(p.status !== 'published' ? 'website.f.page.draft' : 'website.f.page.live', { title: p.title, path: p.slug === 'home' ? '/' : `/${p.slug}` })}</option>)}
       </select>
       <Problem id={errId} text={error} />
     </div>
@@ -561,7 +562,7 @@ export function Field({ f, id, path, value, onChange, errors, ctx }) {
       <div className="wb-md">
         <MarkdownField id={id} label={f.label} value={value ?? ''} onChange={onChange} rows={8} upload={uploadSitePicture}
           links={(ctx?.pages || []).map((p) => ({ label: p.title, url: p.slug === 'home' ? '/' : `/${p.slug}` }))} />
-        {f.max && String(value ?? '').length > f.max * 0.8 && <p className="wb-field__count">{String(value ?? '').length} of {f.max}</p>}
+        {f.max && String(value ?? '').length > f.max * 0.8 && <p className="wb-field__count">{ft('website.f.count', { count: String(String(value ?? '').length), max: String(f.max) })}</p>}
         <Problem id={`${id}-err`} text={err} />
       </div>
     );
@@ -587,7 +588,7 @@ export function Field({ f, id, path, value, onChange, errors, ctx }) {
 export function ModuleForm({ module, onChange, errors, ctx }) {
   const def = MODULE_BY_KIND[module.kind];
   const uid = useId();
-  if (!def) return <p className="error">This kind of section isn’t known any more — remove it.</p>;
+  if (!def) return <p className="error">{ft('website.f.unknown')}</p>;
   const props = module.props || {};
   return (
     <div className="wb-form">

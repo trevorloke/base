@@ -16,7 +16,7 @@ export const SOURCES = {
   'ask.contacts': { label: 'Doors, calls and texts logged', to: '/reports' },
   'ask.shifts': { label: 'Shifts in the next 14 days', to: '/crews' },
   'ask.signs': { label: 'Signs', to: '/signs' },
-  'ask.city': { label: 'City blocks and the win meter', to: '/city' },
+  'ask.city': { label: 'The map and the win meter', to: '/city' },
 };
 // The one button an answer may carry. It is a way to a screen: it does
 // nothing until the person presses it, and then only opens that screen.
@@ -106,11 +106,11 @@ registerAgentTool('ask.signs', {
 });
 
 registerAgentTool('ask.city', {
-  about: 'The city’s blocks: how many are lit (someone living there has had a real conversation with the campaign), the win meter, and each neighbourhood’s lit blocks against what it needs. Empty when no blocks are loaded.',
+  about: 'The campaign’s map and win meter. `unit` says what it counts: blocks (a city, one ward or one riding), wards (a city counted ward by ward) or ridings (a whole province or the country), and `group` what they are grouped by (neighbourhood, region or province); use those words in the answer. Gives how many units are lit (enough of the people living there have had a real conversation with the campaign), the win meter, and each group’s lit units against what it needs. The fields named blocks and neighbourhoods hold the units and groups whatever they are. Empty when nothing is loaded.',
   input: z.object({}),
   run: async (db, ctx) => {
     const c = await cityNumbers(db, ctx.workspaceId);
-    return { ...c, neighbourhoods: c.neighbourhoods.slice(0, 60).map((n) => ({ name: n.name || '(no neighbourhood)', blocks_with_people: n.with_people, lit: n.lit, ...(n.needed === undefined ? {} : { needed: n.needed }) })) };
+    return { ...c, neighbourhoods: c.neighbourhoods.slice(0, 60).map((n) => ({ name: n.name || `(no ${c.group || 'neighbourhood'})`, blocks_with_people: n.with_people, lit: n.lit, ...(n.needed === undefined ? {} : { needed: n.needed }) })) };
   },
 });
 

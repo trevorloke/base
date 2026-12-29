@@ -13,7 +13,7 @@
 // people: two saved-settings reads and the campaign's today (todayOf, the
 // same clock as Path to win and a candidate's Your race). The last four
 // weeks' pace needs the trend count, so it stays on Path to win.
-import { SLATES } from '@base-win/shared/canvass';
+import { racesFor } from '@base-win/shared/canvass';
 import { areasFor } from '../../lib/perms.js';
 import { DEFAULT_TZ } from '../../lib/org.js';
 import { readSettings } from './actions.js';
@@ -34,7 +34,7 @@ export const briefGoal = async (db, ctx, body) => {
   try {
     const ws = ctx.workspaceId;
     const saved = await deps.readSettings(db, ws);
-    const set = SLATES.map((s) => ({ s, win: winNumber(saved.races[s.code] || null) })).filter((r) => r.win);
+    const set = racesFor(ctx.workspace?.jurisdiction).map((s) => ({ s, win: winNumber(saved.races[s.code] || null) })).filter((r) => r.win);
     if (!set.length) {
       body.goal = { set: false, supporters, can_set: ctx.role === 'manager' };
       return;

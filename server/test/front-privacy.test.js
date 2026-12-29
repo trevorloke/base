@@ -133,7 +133,7 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   const start = readFileSync(`${FRONT}start/index.html`, 'utf8');
   assert.match(start, /const API = "https:\/\/hq\.base\.win\/start\/api";/);
   assert.match(start, /name: v\("name"\), email: v\("email"\), email2: v\("email2"\), org_name: v\("org_name"\), kind: kind\(\),\n {6}country: \$\("country"\)\.value, city: v\("city"\), slug: v\("slug"\), tz: zone\(\), first_use: picked\(\),\n {6}plan: "free", agree: \$\("agree"\)\.checked, terms_version: desk\.terms_version, website: \$\("website"\)\.value,/);
-  assert.match(start, /if \(desk\.mode !== "waitlist"\) put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("election_date", \$\("election_date"\)\.value\); \}/);
+  assert.match(start, /if \(desk\.mode !== "waitlist"\) put\("phone", v\("phone"\)\);\n {4}put\("region", canada\(\) \? \$\("province"\)\.value : v\("region"\)\);\n {4}if \(election\(\)\) \{ put\("office", v\("office"\)\); put\("level", \$\("level"\)\.value\); put\("election_date", \$\("election_date"\)\.value\); \}/);
   // Beside those: the email typed a second time, and this browser's own
   // earlier sign-up by its id and token. Nothing else about the person.
   assert.match(start, /if \(earlier\) body\.earlier = \{ id: earlier\.id, t: earlier\.t \};/);
@@ -163,7 +163,8 @@ test('signing up at base.win/start: what is kept on hq.base.win, what Stripe get
   const columns = [.../create table if not exists start_signups \(([\s\S]*?)\n\);/.exec(tables)[1].matchAll(/^\s+(\w+) /gm)].map((m) => m[1]);
   assert.ok(columns.includes('phone') && columns.length > 30, 'the sign-up’s columns');
   for (const c of [...columns, 'from_hash']) assert.doesNotMatch(c, /^(ip|addr|address|remote|client)/, `${c}: no column holds an address`);
-  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash'], 'and the one column added since is the mark');
+  assert.deepEqual([...tables.matchAll(/alter table start_signups add column if not exists (\w+)/g)].map((m) => m[1]), ['from_hash', 'level'],
+    'and the columns added since: the mark, and the level of election the form asks');
   // The address itself: in the server's memory only (lib/guard.js
   // makeLimiter keeps its counts in a Map), as the key of its counts of
   // tries, and no count looks further back than a day.

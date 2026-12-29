@@ -28,22 +28,33 @@ import './website.css';
 import { PLATFORM_WORD, parseSocial } from '@base-win/shared/socials';
 import { authorizedLine, authorizedSet, neededFrom } from '@base-win/shared/site/authorized';
 import { AUTHORIZED_KEY, dayWords, useAuthorized } from '../components/Authorized.jsx';
+import { t } from '../insights-words.js';
 
 const SECTIONS = ['nav', 'announcement', 'footer', 'org', 'social', 'seo', 'domains'];
-const LINK = [{ key: 'label', type: 'text', label: 'Words', max: 60 }, { key: 'href', type: 'url', label: 'Goes to' }];
-const F = {
-  menu: { key: 'menu', type: 'list', label: 'Your links', max: 20, of: LINK },
-  links: { key: 'links', type: 'list', label: 'Title bar links', max: 3, of: LINK },
-  cta: { key: 'cta', type: 'link', label: 'The title bar’s button' },
-  footerLinks: { key: 'links', type: 'list', label: 'Links', max: 12, of: LINK },
-  accounts: {
-    key: 'accounts', type: 'list', label: 'Accounts', max: 12, of: [
-      { key: 'name', type: 'text', label: 'Network (Instagram, Facebook…)', max: 40 },
-      { key: 'handle', type: 'text', label: 'Handle', max: 60 },
-      { key: 'url', type: 'url', label: 'Link to the account' },
-      { key: 'short', type: 'text', label: 'Short form for the icon (up to 4 letters, like IG)', max: 4 },
-    ],
-  },
+// The fields' shapes, worded in the member's language: built once per
+// language (the same object each render, so a list being typed in keeps its place).
+const buildFields = () => {
+  const LINK = [{ key: 'label', type: 'text', label: t('website.set.f.words'), max: 60 }, { key: 'href', type: 'url', label: t('website.set.f.goesTo') }];
+  return {
+    menu: { key: 'menu', type: 'list', label: t('website.set.f.yourLinks'), max: 20, of: LINK },
+    links: { key: 'links', type: 'list', label: t('website.set.f.barLinks'), max: 3, of: LINK },
+    cta: { key: 'cta', type: 'link', label: t('website.set.f.barButton') },
+    footerLinks: { key: 'links', type: 'list', label: t('website.set.f.links'), max: 12, of: LINK },
+    accounts: {
+      key: 'accounts', type: 'list', label: t('website.set.f.accounts'), max: 12, of: [
+        { key: 'name', type: 'text', label: t('website.set.f.network'), max: 40 },
+        { key: 'handle', type: 'text', label: t('website.set.f.handle'), max: 60 },
+        { key: 'url', type: 'url', label: t('website.set.f.accountLink') },
+        { key: 'short', type: 'text', label: t('website.set.f.short'), max: 4 },
+      ],
+    },
+  };
+};
+let fieldsMade = null;
+const fields = () => {
+  const probe = [t('website.set.f.words'), t('website.set.f.short')].join('|');
+  if (fieldsMade?.probe !== probe) fieldsMade = { probe, F: buildFields() };
+  return fieldsMade.F;
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // A typed account link fills an empty Network and Handle (shared/socials.js):
@@ -71,13 +82,13 @@ const hostOf = (raw) => String(raw ?? '').trim().toLowerCase().replace(/^[a-z]+:
 
 // Every link in what's about to be saved, with where it is: [words, href].
 const linksIn = (s) => [
-  ...s.nav.menu.map((l, i) => [`Menu, link ${i + 1}`, l.href]),
-  ...s.nav.links.map((l, i) => [`Title bar link ${i + 1}`, l.href]),
-  ['The title bar’s button', s.nav.cta.href],
-  ['The announcement’s link', s.announcement.linkHref],
-  ...s.footer.links.map((l, i) => [`Footer link ${i + 1}`, l.href]),
-  ['The platform link', s.org.platformUrl], ['The privacy link', s.org.privacyUrl],
-  ...s.social.accounts.map((a, i) => [`Social account ${i + 1}`, a.url]),
+  ...s.nav.menu.map((l, i) => [t('website.set.at.menu', { number: i + 1 }), l.href]),
+  ...s.nav.links.map((l, i) => [t('website.set.at.bar', { number: i + 1 }), l.href]),
+  [t('website.set.at.button'), s.nav.cta.href],
+  [t('website.set.at.announcement'), s.announcement.linkHref],
+  ...s.footer.links.map((l, i) => [t('website.set.at.footer', { number: i + 1 }), l.href]),
+  [t('website.set.at.platform'), s.org.platformUrl], [t('website.set.at.privacy'), s.org.privacyUrl],
+  ...s.social.accounts.map((a, i) => [t('website.set.at.social', { number: i + 1 }), a.url]),
 ];
 
 // appHosts: where the app itself answers (the server says: this address,
@@ -92,10 +103,10 @@ function Domains({ value, onChange, appHosts = [], usedHosts = [] }) {
   const add = () => {
     const h = hostOf(typed);
     setErr(null);
-    if (!HOST.test(h)) { setErr('A web address, like yourcampaign.ca'); return; }
+    if (!HOST.test(h)) { setErr(t('website.set.dom.bad')); return; }
     // Only the site answers on these: never the address the app itself is at,
     // nor one people use it at.
-    if (isApp(h)) { setErr('That’s where base.win itself is — the app would stop answering there. Use your campaign’s own domain.'); return; }
+    if (isApp(h)) { setErr(t('website.set.dom.app')); return; }
     const used = usedHosts.find((u) => u.host === h);
     if (used) { setErr(used.why); return; }
     if (!value.includes(h)) onChange([...value, h].slice(0, 10));
@@ -108,25 +119,23 @@ function Domains({ value, onChange, appHosts = [], usedHosts = [] }) {
           {value.map((d) => (
             <li key={d} className="wb-chip" data-app={isApp(d) ? '' : undefined}>
               {/* One saved before the server checked: the site ignores it; take it off. */}
-              <span>{d}{isApp(d) && <span className="wb-chip__note"> — base.win itself, not the site: remove it</span>}</span>
-              <button type="button" className="wb-chip__x" aria-label={`Remove ${d}`} onClick={() => onChange(value.filter((x) => x !== d))}>✕</button>
+              <span>{d}{isApp(d) && <span className="wb-chip__note"> {t('website.set.dom.appNote')}</span>}</span>
+              <button type="button" className="wb-chip__x" aria-label={t('website.set.dom.remove', { domain: d })} onClick={() => onChange(value.filter((x) => x !== d))}>✕</button>
             </li>
           ))}
         </ul>
       )}
       <div className="wb-words__add">
-        <label htmlFor="wb-domain" className="ws-sr">Add a domain</label>
+        <label htmlFor="wb-domain" className="ws-sr">{t('website.set.dom.addLabel')}</label>
         <input id="wb-domain" className="input" value={typed} placeholder="yourcampaign.ca" spellCheck={false} autoComplete="off"
           aria-invalid={err ? 'true' : undefined} aria-describedby={err ? 'wb-domain-err' : 'wb-domain-hint'}
           onChange={(e) => { setTyped(e.target.value); setErr(null); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <button type="button" className="btn wb-tap" disabled={!typed.trim() || value.length >= 10} onClick={add}>Add</button>
+        <button type="button" className="btn wb-tap" disabled={!typed.trim() || value.length >= 10} onClick={add}>{t('website.set.dom.add')}</button>
       </div>
       {err && <p className="wb-field__err" id="wb-domain-err">{err}</p>}
       <p className="wb-field__hint" id="wb-domain-hint">
-        On these, only the website answers (at /) — no sign-in, nothing of the app. Add the domain here first — and its
-        www. name too, if that will point here as well — then point its DNS at this server (your host or IT person does
-        this), so the website answers there from the very first visit. The app stays at {here || 'its own address'}.
+        {t('website.set.dom.hint', { here: here || t('website.set.dom.own') })}
       </p>
     </>
   );
@@ -147,11 +156,11 @@ function MenuPages({ value, onChange, toast }) {
   const out = (i) => {
     const gone = value[i];
     onChange(value.filter((_, k) => k !== i));
-    toast(`${gone.title} comes out of the menu when you save`, () => onChange((cur) => [...cur.slice(0, i), gone, ...cur.slice(i)]));
+    toast(t('website.set.menu.out', { title: gone.title }), () => onChange((cur) => [...cur.slice(0, i), gone, ...cur.slice(i)]));
   };
   return (
     <fieldset className="wb-group wb-list">
-      <legend>Pages in the menu <span className="wb-list__n">· {value.length}</span></legend>
+      <legend>{t('website.set.menu.pages')} <span className="wb-list__n">· {value.length}</span></legend>
       {value.length ? (
         <ol className="wb-list__items">
           {value.map((p, i) => {
@@ -161,17 +170,17 @@ function MenuPages({ value, onChange, toast }) {
               <li key={p.id} className="wb-list__item" data-drop-key={key} data-over={dnd.over(key)} data-picked={isPicked ? '' : undefined}>
                 <div className="wb-list__head">
                   <button type="button" className="wb-handle" {...dnd.itemProps({ id: key, i, label: p.title })}
-                    aria-label={isPicked ? `${p.title}: picked up — choose where it goes` : `Move ${p.title}`}>
+                    aria-label={isPicked ? t('website.set.menu.picked', { title: p.title }) : t('website.set.menu.move', { title: p.title })}>
                     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
                   </button>
                   <span className="wb-list__sum wb-list__page">{p.title}</span>
                   {dnd.picked && !isPicked ? (
-                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(key)}>Move here</button>
+                    <button type="button" className="btn wb-here" onClick={() => dnd.dropPicked(key)}>{t('website.set.menu.here')}</button>
                   ) : (
-                    <MoreMenu label={`More for ${p.title}`} items={[
-                      i > 0 && { label: 'Move up', onClick: () => moveTo(i, i - 1) },
-                      i < value.length - 1 && { label: 'Move down', onClick: () => moveTo(i, i + 1) },
-                      { label: 'Take out of the menu', onClick: () => out(i), danger: true },
+                    <MoreMenu label={t('website.set.menu.moreFor', { title: p.title })} items={[
+                      i > 0 && { label: t('website.set.menu.up'), onClick: () => moveTo(i, i - 1) },
+                      i < value.length - 1 && { label: t('website.set.menu.down'), onClick: () => moveTo(i, i + 1) },
+                      { label: t('website.set.menu.takeOut'), onClick: () => out(i), danger: true },
                     ]} />
                   )}
                 </div>
@@ -179,9 +188,9 @@ function MenuPages({ value, onChange, toast }) {
             );
           })}
         </ol>
-      ) : <p className="wb-field__hint">None yet. A page goes in the menu from its details under Pages (“In the menu”).</p>}
+      ) : <p className="wb-field__hint">{t('website.set.menu.none')}</p>}
       <div className="wb-ghost" ref={dnd.ghostRef} hidden={!dnd.dragging} aria-hidden="true">{dnd.dragging?.label}</div>
-      <p className="wb-field__hint">They come after your links, once each is published.</p>
+      <p className="wb-field__hint">{t('website.set.menu.after')}</p>
     </fieldset>
   );
 }
@@ -196,7 +205,7 @@ function AuthorizedPart({ org, onFrom, onCopied }) {
   const en = authorizedLine(org, { channel: 'site' }).en;
   const need = neededFrom(org, new Date(), a?.tz);
   const copy = async (text) => {
-    try { await navigator.clipboard.writeText(text); setNote('Copied'); } catch { setNote('Select the words and copy them'); }
+    try { await navigator.clipboard.writeText(text); setNote(t('website.set.auth.copied')); } catch { setNote(t('website.set.auth.select')); }
   };
   const fromReceipts = async () => {
     setBusy(true);
@@ -210,32 +219,32 @@ function AuthorizedPart({ org, onFrom, onCopied }) {
   return (
     <div className="wb-auth">
       <p className="wb-auth-read" data-auth-read="">
-        {en ? <>On every page, email and text: <strong>{en}</strong></> : 'Nothing shows while these are empty.'}
+        {en ? t('website.set.auth.reads', { line: <strong key="line">{en}</strong> }) : t('website.set.auth.empty')}
       </p>
       {a?.receiptsDiffer && rec?.name && (
         <p className="wb-field__hint" data-receipts="">
-          Your receipts name a different financial agent: {[rec.name, rec.contact].filter(Boolean).join(', ')}.{' '}
+          {t('website.set.auth.receipts', { who: [rec.name, rec.contact].filter(Boolean).join(', ') })}{' '}
           {rec.tooLong
-            ? 'It is too long to copy here — shorten it in the boxes above.'
-            : <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={fromReceipts}>Use that here</button>}
+            ? t('website.set.auth.tooLong')
+            : <button type="button" className="btn btn-quiet ops-tap" disabled={busy} onClick={fromReceipts}>{t('website.set.auth.useThat')}</button>}
         </p>
       )}
       <div className="field">
-        <label htmlFor="wb-s-authfrom">Needed from (optional)</label>
+        <label htmlFor="wb-s-authfrom">{t('website.set.auth.from')}</label>
         <input id="wb-s-authfrom" className="input" type="date" value={org.authorizedFrom || ''} onChange={(e) => onFrom(e.target.value)} />
         <p className="wb-field__hint">
-          {need.level === 'due' ? `Needed now (from ${dayWords(need.from)}).`
-            : need.from ? `Needed from ${dayWords(need.from)}.` : 'Not needed yet.'}{' '}
-          The line goes on whenever it is filled in. This date only decides when base.win warns, on Today and on every send screen, if it is still missing.
+          {need.level === 'due' ? t('website.set.auth.dueNow', { day: dayWords(need.from) })
+            : need.from ? t('website.set.auth.neededFrom', { day: dayWords(need.from) }) : t('website.set.auth.notYet')}{' '}
+          {t('website.set.auth.fromHint')}
         </p>
       </div>
       {en && (
         <div className="wb-auth-paste">
-          <p className="wb-field__hint"><strong>For ads, print and Mailchimp.</strong> base.win can’t add it there: paste it in.</p>
+          <p className="wb-field__hint"><strong>{t('website.set.auth.paste')}</strong> {t('website.set.auth.pasteHow')}</p>
           {[['en', en], ...Object.entries(a?.byLang || {})].map(([lang, text]) => (
             <p key={lang} className="wb-auth-copy">
               <span lang={lang}>{text}</span>
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => copy(text)}>Copy</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => copy(text)}>{t('website.set.auth.copy')}</button>
             </p>
           ))}
           {note && <p className="wb-field__hint" role="status">{note}</p>}
@@ -261,8 +270,8 @@ function Panel({ id, title, line, open, onToggle, dirty, busy, online, onSave, c
       <div className="wb-panel__body" id={bodyId} hidden={!open}>
         {children}
         <div className="wb-panel__acts">
-          <button type="button" className="btn btn-primary ops-tap" disabled={!online || !dirty || busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button>
-          {dirty && <span className="wb-panel__note">Not saved yet</span>}
+          <button type="button" className="btn btn-primary ops-tap" disabled={!online || !dirty || busy} onClick={onSave}>{busy ? t('website.set.saving') : t('website.set.save')}</button>
+          {dirty && <span className="wb-panel__note">{t('website.set.notSaved')}</span>}
         </div>
       </div>
     </section>
@@ -286,17 +295,17 @@ const partOf = (s, panel) => {
   const [sec, keys] = PARTS[panel];
   return keys ? Object.fromEntries(keys.map((k) => [k, s[sec]?.[k]])) : s[sec];
 };
-const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+const n = (k, what) => t(`website.set.sum.${what}`, { n: k, count: k });
 const sumLine = (s, pages, panel) => {
   switch (panel) {
-    case 'menu': return `${n(s.nav.menu.length, 'link', 'links')} · ${n(pages.length, 'page', 'pages')}`;
-    case 'bar': return [s.nav.cta?.label ? `Button: ${s.nav.cta.label}` : 'No button', n(s.nav.links.length, 'link', 'links')].join(' · ');
-    case 'announcement': return s.announcement.enabled && s.announcement.text ? s.announcement.text : 'Off';
-    case 'footer': return [s.footer.acknowledgement ? 'Land acknowledgement' : 'No land acknowledgement', n(s.footer.links.length, 'link', 'links')].join(' · ');
-    case 'org': return authorizedSet(s.org) === 'set' ? authorizedLine(s.org, { channel: 'site' }).en : 'No one is named on the Authorized by line yet';
-    case 'social': return s.social.accounts.length ? s.social.accounts.map((a) => a.name || a.handle).filter(Boolean).join(' · ') || n(s.social.accounts.length, 'account', 'accounts') : 'None yet';
-    case 'seo': return s.seo.title || 'The site’s name';
-    case 'domains': return s.domains.length ? s.domains.join(' · ') : 'None yet';
+    case 'menu': return `${n(s.nav.menu.length, 'links')} · ${n(pages.length, 'pages')}`;
+    case 'bar': return [s.nav.cta?.label ? t('website.set.sum.button', { label: s.nav.cta.label }) : t('website.set.sum.noButton'), n(s.nav.links.length, 'links')].join(' · ');
+    case 'announcement': return s.announcement.enabled && s.announcement.text ? s.announcement.text : t('website.set.sum.off');
+    case 'footer': return [s.footer.acknowledgement ? t('website.set.sum.ack') : t('website.set.sum.noAck'), n(s.footer.links.length, 'links')].join(' · ');
+    case 'org': return authorizedSet(s.org) === 'set' ? authorizedLine(s.org, { channel: 'site' }).en : t('website.set.sum.noAgent');
+    case 'social': return s.social.accounts.length ? s.social.accounts.map((a) => a.name || a.handle).filter(Boolean).join(' · ') || n(s.social.accounts.length, 'accounts') : t('website.set.sum.none');
+    case 'seo': return s.seo.title || t('website.set.sum.siteName');
+    case 'domains': return s.domains.length ? s.domains.join(' · ') : t('website.set.sum.none');
     default: return '';
   }
 };
@@ -400,8 +409,8 @@ export default function WebsiteSettings() {
     const values = partOf(s, panel);
     const draft = { ...saved, [sec]: PARTS[panel][1] ? { ...saved[sec], ...values } : values };
     const bad = linksIn(draft).find(([, href]) => !isSiteLink(String(href || '').trim()));
-    if (bad && !same(partOf(draft, panel), partOf(saved, panel))) { setProblem({ panel, text: `${bad[0]}: a page of the site (/donate) or a full address (https://…)` }); return; }
-    if (panel === 'org' && s.org.email && !EMAIL.test(s.org.email.trim())) { setProblem({ panel, text: 'The email doesn’t look right' }); return; }
+    if (bad && !same(partOf(draft, panel), partOf(saved, panel))) { setProblem({ panel, text: t('website.set.badLink', { where: bad[0] }) }); return; }
+    if (panel === 'org' && s.org.email && !EMAIL.test(s.org.email.trim())) { setProblem({ panel, text: t('website.set.badEmail') }); return; }
     setBusy(panel);
     const was = partOf(saved, panel);
     const wasPages = savedPages;
@@ -411,7 +420,7 @@ export default function WebsiteSettings() {
       if (panel === 'menu') setSavedPages(pages);
       // Undo: the panel as it was saved before, saved again.
       if (panel === 'org') refresh(AUTHORIZED_KEY);
-      say('Saved — every page of the site has it now', {
+      say(t('website.set.saved'), {
         undo: async () => {
           try {
             const back = await send(panel, was, panel === 'menu' ? wasPages : null);
@@ -420,7 +429,7 @@ export default function WebsiteSettings() {
             setS((x) => ({ ...x, [sec]: PARTS[panel][1] ? { ...x[sec], ...was } : back }));
             setSaved((x) => ({ ...x, [sec]: back }));
             if (panel === 'menu') { setPages(wasPages); setSavedPages(wasPages); }
-            say('Undone');
+            say(t('website.set.undone'));
             refresh(['site']);
           } catch (e) { setProblem({ panel, text: e.message }); }
         },
@@ -432,6 +441,7 @@ export default function WebsiteSettings() {
       setBusy(null);
     }
   };
+  const F = fields();
   const panel = (key, id, title, body) => (
     <Panel key={key} id={id} title={title} line={sumLine(s, pages || [], key)} open={open.has(key)} onToggle={() => toggle(key)}
       dirty={dirtyOf(key)} busy={busy === key} online={online} onSave={() => save(key)}>
@@ -443,78 +453,78 @@ export default function WebsiteSettings() {
   return (
     <div className="wb-page">
       <div className="ops-head">
-        <h1>Website settings</h1>
+        <h1>{t('website.set.title')}</h1>
       </div>
       <WebsiteTabs />
       {noSignal(q) && <NoSignal />}
-      {q.isPending && !noSignal(q) && <p className="muted">Loading…</p>}
+      {q.isPending && !noSignal(q) && <p className="muted">{t('website.set.loading')}</p>}
       {q.isError && !noSignal(q) && <p className="error" role="alert">{q.error.message}</p>}
       {s && (
         <div className="wb-settings">
-          <p className="wb-help">What every page of the site shares. Open a panel to change it; each one saves on its own.</p>
-          {panel('menu', 'menu', 'Menu', <>
+          <p className="wb-help">{t('website.set.help')}</p>
+          {panel('menu', 'menu', t('website.set.p.menu'), <>
             <ListField id="wb-s-menu-list" f={F.menu} path="menu" value={s.nav.menu} ctx={ctx} onChange={(v) => set('nav', 'menu', v)} />
             <MenuPages value={pages} onChange={(v) => setPages((cur) => (typeof v === 'function' ? v(cur) : v))} toast={ctx.toast} />
           </>)}
-          {panel('bar', 'bar', 'Title bar', <>
+          {panel('bar', 'bar', t('website.set.p.bar'), <>
             <ListField id="wb-s-links" f={F.links} path="links" value={s.nav.links} ctx={ctx} onChange={(v) => set('nav', 'links', v)} />
             <Field f={F.cta} id="wb-s-cta" path="cta" value={s.nav.cta} ctx={ctx} onChange={(v) => set('nav', 'cta', v)} />
           </>)}
-          {panel('announcement', 'announcement', 'Announcement bar', <>
-            <ToggleField id="wb-s-ann-on" label="Show a line across the top of every page" value={s.announcement.enabled}
+          {panel('announcement', 'announcement', t('website.set.p.announcement'), <>
+            <ToggleField id="wb-s-ann-on" label={t('website.set.ann.show')} value={s.announcement.enabled}
               onChange={(v) => set('announcement', 'enabled', v)} />
-            <TextField id="wb-s-ann-text" label="What it says" max={160} value={s.announcement.text} onChange={(v) => set('announcement', 'text', v)} />
+            <TextField id="wb-s-ann-text" label={t('website.set.ann.text')} max={160} value={s.announcement.text} onChange={(v) => set('announcement', 'text', v)} />
             <div className="form-row">
-              <TextField id="wb-s-ann-ll" label="Link words" max={40} value={s.announcement.linkLabel} onChange={(v) => set('announcement', 'linkLabel', v)} />
-              <UrlField id="wb-s-ann-lh" label="Link goes to" value={s.announcement.linkHref} pages={ctx.pages} onChange={(v) => set('announcement', 'linkHref', v)} />
+              <TextField id="wb-s-ann-ll" label={t('website.set.ann.linkWords')} max={40} value={s.announcement.linkLabel} onChange={(v) => set('announcement', 'linkLabel', v)} />
+              <UrlField id="wb-s-ann-lh" label={t('website.set.ann.linkTo')} value={s.announcement.linkHref} pages={ctx.pages} onChange={(v) => set('announcement', 'linkHref', v)} />
             </div>
           </>)}
-          {panel('footer', 'footer', 'Footer', <>
-            <TextField id="wb-s-ack" label="Land acknowledgement" max={600} multiline rows={4} value={s.footer.acknowledgement}
-              hint="Shown at the foot of every page, in your own words." onChange={(v) => set('footer', 'acknowledgement', v)} />
+          {panel('footer', 'footer', t('website.set.p.footer'), <>
+            <TextField id="wb-s-ack" label={t('website.set.foot.ack')} max={600} multiline rows={4} value={s.footer.acknowledgement}
+              hint={t('website.set.foot.ackHint')} onChange={(v) => set('footer', 'acknowledgement', v)} />
             <ListField id="wb-s-flinks" f={F.footerLinks} path="links" value={s.footer.links} ctx={ctx} onChange={(v) => set('footer', 'links', v)} />
-            <ImageField plain id="wb-s-flogo" label="Footer logo" value={s.footer.logo} onChange={(v) => set('footer', 'logo', v)} />
+            <ImageField plain id="wb-s-flogo" label={t('website.set.foot.logo')} value={s.footer.logo} onChange={(v) => set('footer', 'logo', v)} />
           </>)}
-          {panel('org', 'org', 'Who’s behind the site', <>
-            <p className="wb-field__hint">“Authorized by” your financial agent, and how to reach them. Once it is filled in, base.win adds it to every page, email, text and share post. Nothing shows while it is empty.</p>
+          {panel('org', 'org', t('website.set.p.org'), <>
+            <p className="wb-field__hint">{t('website.set.org.hint')}</p>
             {/* "Authorized by <name>, <contact>": the one rule for every channel
                 (shared/site/authorized.js); the old free line stays saved,
                 drawn only while no agent is named. */}
             <div className="form-row">
-              <TextField id="wb-s-agent" label="Authorized by (your financial agent’s name)" max={80} value={s.org.agentName || ''}
+              <TextField id="wb-s-agent" label={t('website.set.org.agent')} max={80} value={s.org.agentName || ''}
                 onChange={(v) => set('org', 'agentName', v)} />
-              <TextField id="wb-s-agentc" label="How to reach them (a B.C. phone number, mailing address or email)" max={120} value={s.org.agentContact || ''}
+              <TextField id="wb-s-agentc" label={t('website.set.org.contact')} max={120} value={s.org.agentContact || ''}
                 onChange={(v) => set('org', 'agentContact', v)} />
             </div>
             <AuthorizedPart org={s.org} onFrom={(v) => set('org', 'authorizedFrom', v)}
-              onCopied={(o) => { setS((x) => ({ ...x, org: { ...x.org, ...o } })); setSaved((x) => ({ ...x, org: { ...x.org, ...o } })); refresh(['site'], AUTHORIZED_KEY); say('Copied from your receipts — every page of the site has it now'); }} />
-            <UrlField id="wb-s-priv" label="Privacy policy link" value={s.org.privacyUrl} pages={ctx.pages} onChange={(v) => set('org', 'privacyUrl', v)} />
+              onCopied={(o) => { setS((x) => ({ ...x, org: { ...x.org, ...o } })); setSaved((x) => ({ ...x, org: { ...x.org, ...o } })); refresh(['site'], AUTHORIZED_KEY); say(t('website.set.org.fromReceipts')); }} />
+            <UrlField id="wb-s-priv" label={t('website.set.org.privacy')} value={s.org.privacyUrl} pages={ctx.pages} onChange={(v) => set('org', 'privacyUrl', v)} />
             <div className="form-row">
-              <TextField id="wb-s-name" label="Name" max={80} value={s.org.name} onChange={(v) => set('org', 'name', v)} />
-              <TextField id="wb-s-short" label="Short name" max={40} value={s.org.shortName}
-                hint="Used in the consent boxes: “Yes, <short name> can email me…”" onChange={(v) => set('org', 'shortName', v)} />
+              <TextField id="wb-s-name" label={t('website.set.org.name')} max={80} value={s.org.name} onChange={(v) => set('org', 'name', v)} />
+              <TextField id="wb-s-short" label={t('website.set.org.short')} max={40} value={s.org.shortName}
+                hint={t('website.set.org.shortHint')} onChange={(v) => set('org', 'shortName', v)} />
             </div>
             <div className="form-row">
-              <TextField id="wb-s-email" label="Email" max={320} value={s.org.email} onChange={(v) => set('org', 'email', v)} />
-              <TextField id="wb-s-phone" label="Phone" max={40} value={s.org.phone} onChange={(v) => set('org', 'phone', v)} />
+              <TextField id="wb-s-email" label={t('website.set.org.email')} max={320} value={s.org.email} onChange={(v) => set('org', 'email', v)} />
+              <TextField id="wb-s-phone" label={t('website.set.org.phone')} max={40} value={s.org.phone} onChange={(v) => set('org', 'phone', v)} />
             </div>
-            <TextField id="wb-s-addr" label="Mailing address" max={200} value={s.org.address} onChange={(v) => set('org', 'address', v)} />
+            <TextField id="wb-s-addr" label={t('website.set.org.address')} max={200} value={s.org.address} onChange={(v) => set('org', 'address', v)} />
             <div className="form-row">
-              <UrlField id="wb-s-plat" label="Platform link" value={s.org.platformUrl} pages={ctx.pages} onChange={(v) => set('org', 'platformUrl', v)} />
-              <TextField id="wb-s-platl" label="Platform link words" max={80} value={s.org.platformLabel} onChange={(v) => set('org', 'platformLabel', v)} />
+              <UrlField id="wb-s-plat" label={t('website.set.org.platform')} value={s.org.platformUrl} pages={ctx.pages} onChange={(v) => set('org', 'platformUrl', v)} />
+              <TextField id="wb-s-platl" label={t('website.set.org.platformWords')} max={80} value={s.org.platformLabel} onChange={(v) => set('org', 'platformLabel', v)} />
             </div>
           </>)}
-          {panel('social', 'social', 'Social accounts', (
+          {panel('social', 'social', t('website.set.p.social'), (
             <ListField id="wb-s-acc" f={F.accounts} path="accounts" value={s.social.accounts} ctx={ctx} onChange={(v) => set('social', 'accounts', (cur) => fillAccounts(cur, typeof v === 'function' ? v(cur) : v))} />
           ))}
-          {panel('seo', 'seo', 'Search and sharing', <>
-            <TextField id="wb-s-seot" label="The site’s title (in search results and browser tabs)" max={80} value={s.seo.title} onChange={(v) => set('seo', 'title', v)} />
-            <TextField id="wb-s-seod" label="Description (under the title in search results)" max={300} multiline value={s.seo.description} onChange={(v) => set('seo', 'description', v)} />
-            <ImageField plain id="wb-s-share" label="Share picture" value={s.seo.shareImage}
-              hint="Shown when a link to the site is shared. A page’s own share picture (Pages → Page details) comes first."
+          {panel('seo', 'seo', t('website.set.p.seo'), <>
+            <TextField id="wb-s-seot" label={t('website.set.seo.title')} max={80} value={s.seo.title} onChange={(v) => set('seo', 'title', v)} />
+            <TextField id="wb-s-seod" label={t('website.set.seo.description')} max={300} multiline value={s.seo.description} onChange={(v) => set('seo', 'description', v)} />
+            <ImageField plain id="wb-s-share" label={t('website.set.seo.share')} value={s.seo.shareImage}
+              hint={t('website.set.seo.shareHint')}
               onChange={(v) => set('seo', 'shareImage', v)} />
           </>)}
-          {panel('domains', 'domains', 'Your own domain', (
+          {panel('domains', 'domains', t('website.set.p.domains'), (
             <Domains value={s.domains} appHosts={q.data?.urls?.app_hosts || []} usedHosts={q.data?.urls?.used_hosts || []}
               onChange={(v) => setS((x) => ({ ...x, domains: v }))} />
           ))}

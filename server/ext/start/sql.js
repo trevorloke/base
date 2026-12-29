@@ -93,6 +93,8 @@ create unique index if not exists start_signups_slug_held on start_signups (slug
 create index if not exists start_signups_state_created on start_signups (state, created_at);
 create index if not exists start_signups_email on start_signups (lower(email));
 alter table start_signups add column if not exists from_hash text;
+-- The level of an election campaign (rules.js LEVELS), where the form asked.
+alter table start_signups add column if not exists level text;
 create index if not exists start_signups_from_open on start_signups (from_hash) where state = 'checkout';
 create table if not exists start_state (
   id int primary key check (id = 1),

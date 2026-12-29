@@ -40,6 +40,12 @@
         <option value="nomination">A nomination or leadership race</option>
       </select></div>
     <div class="field"><label for="org_name">Campaign or organization name</label><input id="org_name" name="org_name" maxlength="120" placeholder="Jane Doe for Council" required><p class="err" id="err-org_name"></p></div>
+    <div class="field" id="level-field" hidden><label for="level">Level of election</label>
+      <select id="level" name="level">
+        <option value="municipal" selected>Municipal: a city, town, district or school board</option>
+        <option value="provincial">Provincial or territorial</option>
+        <option value="federal">Federal</option>
+      </select><p class="hint">This sets which contribution rules your workspace starts with. You can change it later.</p><p class="err" id="err-level"></p></div>
     <div class="field" id="office-field" hidden><label for="office">Office or race <span class="opt">optional</span></label><input id="office" name="office" maxlength="120" placeholder="City council, Ward 3"><p class="err" id="err-office"></p></div>
     <div class="row">
       <div class="field"><label for="country">Country</label>

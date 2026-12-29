@@ -74,7 +74,7 @@ await page.locator('.ask-form .btn-primary').click();
 await page.waitForSelector('[data-testid="ask-answer"]', { timeout: 20000 });
 const answer = async () => (await page.locator('[data-testid="ask-answer"]').innerText()).replace(/\s+/g, ' ');
 check('the answer shows with the question', /You asked Which shifts are short this week\?/.test(await answer()) && /2 seats short/.test(await answer()), await answer());
-check('it names the source the run really read, and not the one it only claimed', /From Shifts in the next 14 days/.test(await answer()) && !/City blocks/.test(await answer()), await answer());
+check('it names the source the run really read, and not the one it only claimed', /From Shifts in the next 14 days/.test(await answer()) && !/The map and the win meter/.test(await answer()), await answer());
 const seen = (await (await fetch(`${CLAUDE}/__requests`)).json()).requests;
 check('the stand-in was sent the campaign’s own shift, and no person', JSON.stringify(seen).includes('Saturday canvass') && !JSON.stringify(seen).includes('@ask.example'));
 check('one button, and the page has not moved', await page.locator('.ask-answer__act').count() === 1 && /Open Crews/.test(await page.locator('.ask-answer__act').innerText()) && /\/ask$/.test(page.url()));
