@@ -272,6 +272,12 @@ try {
     const postText = await page.locator('.wb-page').first().innerText().catch(() => '');
     check('A new post reads in French', /← Nouvelles/.test(postText) && /Enregistrer le brouillon/.test(postText) && /Publier/.test(postText) && /Court résumé/.test(postText) && !/Save draft|Short summary|The post\b/.test(postText), postText.slice(0, 300));
 
+    // The website's petitions and pledges, and a new one, read in French.
+    await page.goto(`${BASE}/admin/website/petitions/new`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Une pétition ou un engagement').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const petText = await page.locator('.wb-page').first().innerText().catch(() => '');
+    check('A new petition reads in French', /← Pétitions et engagements/.test(petText) && /Nouvelle pétition/.test(petText) && /Une pétition ou un engagement/.test(petText) && /Objectif \(signatures\)/.test(petText) && !/A petition or a pledge|Goal \(signatures\)|Make it/.test(petText), petText.slice(0, 300));
+
     // The list of other websites reads in French.
     await page.goto(`${BASE}/admin/website/sites`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Aucun autre site Web').first().waitFor({ timeout: 15000 }).catch(() => {});
