@@ -4126,5 +4126,240 @@
     "text": "Fermé — plus de signatures ; sa page l’indique",
     "source_hash": "d6f7a73b1641d625",
     "origin": "claude"
+  },
+  "website.pe.theSection": {
+    "text": "la section",
+    "source_hash": "9feb6fb72106965d",
+    "origin": "claude"
+  },
+  "website.pe.added": {
+    "text": "{section} ajoutée comme section {place}",
+    "source_hash": "d7caf1c6328ca296",
+    "origin": "claude"
+  },
+  "website.pe.deleted": {
+    "text": "Section {place} supprimée ({section})",
+    "source_hash": "5aa1a4dfcc9598f9",
+    "origin": "claude"
+  },
+  "website.pe.isBack": {
+    "text": "{section} est de retour",
+    "source_hash": "fbd0860ca20f77aa",
+    "origin": "claude"
+  },
+  "website.pe.viewIt": {
+    "text": "La voir",
+    "source_hash": "2e969ba7749d239b",
+    "origin": "claude"
+  },
+  "website.pe.describeThem": {
+    "text": "Les décrire",
+    "source_hash": "57b216aa60944630",
+    "origin": "claude"
+  },
+  "website.pe.addIt": {
+    "text": "L’ajouter",
+    "source_hash": "35941f4fb6107c4c",
+    "origin": "claude"
+  },
+  "website.pe.addressNow": {
+    "text": "L’adresse est maintenant {address}",
+    "source_hash": "9f275c09049fc0f3",
+    "origin": "claude"
+  },
+  "website.pe.gone": {
+    "text": "Cette page n’existe plus — elle a peut-être été supprimée.",
+    "source_hash": "f15161145e57587e",
+    "origin": "claude"
+  },
+  "website.pe.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.pe.previewOf": {
+    "text": "Aperçu de {title} (le brouillon)",
+    "source_hash": "38d5ae39d784c6c3",
+    "origin": "claude"
+  },
+  "website.pe.previewOfPage": {
+    "text": "Aperçu de la page (le brouillon)",
+    "source_hash": "0ce3ed2469576ce1",
+    "origin": "claude"
+  },
+  "website.pe.anotherSite": {
+    "text": "un autre site Web",
+    "source_hash": "151a873504fb5108",
+    "origin": "claude"
+  },
+  "website.pe.pageSettings": {
+    "text": "Paramètres de la page",
+    "source_hash": "a18a86be9b35ed6c",
+    "origin": "claude"
+  },
+  "website.pe.viewOnSite": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.pe.duplicate": {
+    "text": "Dupliquer",
+    "source_hash": "72db17268c511c7e",
+    "origin": "claude"
+  },
+  "website.pe.takeOff": {
+    "text": "La retirer du site",
+    "source_hash": "5c2ec32a8576f4bc",
+    "origin": "claude"
+  },
+  "website.pe.takenOff": {
+    "text": "Retirée du site — c’est maintenant un brouillon",
+    "source_hash": "ae94412849bf9525",
+    "origin": "claude"
+  },
+  "website.pe.deletePage": {
+    "text": "Supprimer cette page",
+    "source_hash": "9e81f79838b14bed",
+    "origin": "claude"
+  },
+  "website.pe.reload": {
+    "text": "Recharger",
+    "source_hash": "cfb48c09dee35cc0",
+    "origin": "claude"
+  },
+  "website.pe.before": {
+    "text": "Avant la mise en ligne",
+    "source_hash": "8e8f041af1089150",
+    "origin": "claude"
+  },
+  "website.pe.hidden": {
+    "text": "{section} est masquée — elle ne paraîtra pas sur la page",
+    "source_hash": "2d96bc5e9ee51121",
+    "origin": "claude"
+  },
+  "website.pe.shown": {
+    "text": "{section} paraît de nouveau sur la page",
+    "source_hash": "2d8663f7cbcbb1c5",
+    "origin": "claude"
+  },
+  "website.pe.copied": {
+    "text": "Copiée — la copie est la section {place}",
+    "source_hash": "6f2a4233796be97b",
+    "origin": "claude"
+  },
+  "website.pe.previewDraft": {
+    "text": "Aperçu du brouillon",
+    "source_hash": "f6f62307c0823ffa",
+    "origin": "claude"
+  },
+  "website.lw.noSuch": {
+    "text": "Langue introuvable",
+    "source_hash": "629e70ac8e827887",
+    "origin": "claude"
+  },
+  "website.lw.languages": {
+    "text": "Langues",
+    "source_hash": "abc963c3cad4285c",
+    "origin": "claude"
+  },
+  "website.lw.approvedSay": {
+    "text": "Approuvé — les pages en {language} affichent ces mots",
+    "source_hash": "475b473651d8e485",
+    "origin": "claude"
+  },
+  "website.lw.waitHant": {
+    "text": "Approuvez d’abord 简体; 繁體 en est tiré.",
+    "source_hash": "456bf4f8adf60381",
+    "origin": "claude"
+  },
+  "website.lw.waitDraft": {
+    "text": "Le brouillon automatique arrive dans une minute environ.",
+    "source_hash": "dac9dd4b166739a9",
+    "origin": "claude"
+  },
+  "website.lw.converted": {
+    "text": "Converti à partir de 简体 — vérifiez chaque mot",
+    "source_hash": "9b32bdcab7d8a4aa",
+    "origin": "claude"
+  },
+  "website.lw.machine": {
+    "text": "Brouillon automatique — vérifiez chaque mot",
+    "source_hash": "24c661daf0927b2d",
+    "origin": "claude"
+  },
+  "website.lw.title": {
+    "text": "Les mots exigés par la loi",
+    "source_hash": "66548f34bb2d54c6",
+    "origin": "claude"
+  },
+  "website.lw.help": {
+    "text": "Affichés exactement tels qu’approuvés, et conservés avec chaque oui et chaque don.",
+    "source_hash": "d2f6e3d2e4efc6a0",
+    "origin": "claude"
+  },
+  "website.lw.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.lw.approvedOn": {
+    "text": "Approuvé le {day}.",
+    "source_hash": "191faef2fa38e8c0",
+    "origin": "claude"
+  },
+  "website.lw.approvedBy": {
+    "text": "Approuvé le {day} par {name}.",
+    "source_hash": "efb57ad48d3fb5cb",
+    "origin": "claude"
+  },
+  "website.lw.englishChanged": {
+    "text": "L’anglais a changé",
+    "source_hash": "ff1c49fc4edc5256",
+    "origin": "claude"
+  },
+  "website.lw.wordsIn": {
+    "text": "{label} en {language}",
+    "source_hash": "9662c05e6eaf02d8",
+    "origin": "claude"
+  },
+  "website.lw.names": {
+    "text": "Comment les lecteurs en {language} voient les noms",
+    "source_hash": "714008d7ffa6a881",
+    "origin": "claude"
+  },
+  "website.lw.namesHint": {
+    "text": "Laissez vide pour afficher le nom tel qu’il est écrit. Demandez à la personne comment son nom s’écrit.",
+    "source_hash": "58ac119df0087d18",
+    "origin": "claude"
+  },
+  "website.lw.approving": {
+    "text": "Approbation…",
+    "source_hash": "39c6abf67f308981",
+    "origin": "claude"
+  },
+  "website.lw.approve": {
+    "text": "Approuver ces mots",
+    "source_hash": "7190a1eb8dcb2b0a",
+    "origin": "claude"
+  },
+  "website.lw.approveFor": {
+    "text": "Approuver pour {language} ?",
+    "source_hash": "3a1369b55dce5ab5",
+    "origin": "claude"
+  },
+  "website.lw.yes": {
+    "text": "Oui",
+    "source_hash": "5752ca6e5a08d596",
+    "origin": "claude"
+  },
+  "website.lw.no": {
+    "text": "Non",
+    "source_hash": "755140d6f1a120ee",
+    "origin": "claude"
+  },
+  "website.lw.managerOnly": {
+    "text": "Un gestionnaire approuve ces mots.",
+    "source_hash": "7b25ff76c6d8117f",
+    "origin": "claude"
   }
 }
