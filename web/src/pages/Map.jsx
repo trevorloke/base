@@ -1298,6 +1298,10 @@ export default function MapPage() {
   const doorsQ = useQuery({
     queryKey: ['doors'], queryFn: () => apiGet('/map/doors'), placeholderData: keepPreviousData, ...phoneCopy(me, 'doors'),
   });
+  // Crew colours (ext/blocks, GET /blocks/lit): the lit blocks of the turfs
+  // this member is on. Nothing until the campaign has loaded its blocks.
+  const litQ = useQuery({ queryKey: ['blocks', 'lit'], queryFn: ({ signal }) => apiGet('/blocks/lit', { signal }), staleTime: 60_000, retry: 0 });
+  const litBlocks = litQ.data?.blocks;
   useKeepCopy(me, 'doors', doorsQ);
   // A list too big for one load is asked for by the part of the map on
   // screen (mapView.js viewBox) once the map has opened on the list: door by
@@ -2350,6 +2354,9 @@ export default function MapPage() {
     // marker pane).
     map.createPane('patches').style.zIndex = 340;
     map.getPane('patches').style.pointerEvents = 'none';
+    // Lit blocks sit under the turf outlines and take no tap.
+    map.createPane('litBlocks').style.zIndex = 345;
+    map.getPane('litBlocks').style.pointerEvents = 'none';
     map.createPane('turfs').style.zIndex = 350;
     // Dots above turf fills, under pins and the turf being drawn. Neither
     // dots nor patches take a tap themselves (the map asks onDotTapRef).
@@ -2357,6 +2364,7 @@ export default function MapPage() {
     map.getPane('dots').style.pointerEvents = 'none';
     map.createPane('turfDraft').style.zIndex = 450;
     const layers = {
+      lit: L.layerGroup().addTo(map),
       turfs: L.layerGroup().addTo(map),
       draft: L.layerGroup().addTo(map),
       signs: L.layerGroup().addTo(map),
@@ -2551,6 +2559,21 @@ export default function MapPage() {
     map.setMaxZoom(tileMax || 19);
     return () => { gone = true; clearTimeout(timer); clearTimeout(moved); clearTimeout(soon); clearTimeout(credit); map.off('moveend', askCredit); map.off('moveend zoomend', onMoved); layer.remove(); };
   }, [tileUrl, tileMax, tileCredit, tilesTry, paperOnly]);
+
+  // Lit blocks in their turf's colour, shown and hidden with the turfs.
+  useEffect(() => {
+    const layer = layersRef.current?.lit;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!turfsOn) return;
+    for (const b of litBlocks || []) {
+      if (!validRing(b.polygon)) continue;
+      const color = turfColor(turfs.find((t) => t.id === b.turf_id) || { color: b.color });
+      L.polygon(b.polygon.map(([lat, lng]) => [Number(lat), Number(lng)]), {
+        pane: 'litBlocks', color, weight: 1, opacity: 0.9, fillColor: color, fillOpacity: 0.45, interactive: false, className: 'map-lit-block',
+      }).addTo(layer);
+    }
+  }, [litBlocks, turfsOn, turfs]);
 
   // Turf polygons. Hidden by the Turfs chip, except a selected turf always shows.
   useEffect(() => {

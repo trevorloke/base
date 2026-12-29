@@ -258,6 +258,22 @@ api.get('/blocks/captain', async (c) => {
   });
 });
 
+// Crew colours on a member's own map: the lit blocks of the turfs they are
+// on, each with its outline and its turf's colour. Outlines only: no count,
+// no person, nothing about a dark block or another crew's turf. Empty on a
+// map of ridings, and capped so a phone never draws a whole city.
+const LIT_SHOWN = 600;
+api.get('/blocks/lit', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const { rows, owners, turfs, scope } = await rowsFor(db, ctx.workspaceId, false);
+  if (scope.unit !== 'block') return c.json({ blocks: [] });
+  const mine = new Map(turfs.filter((t) => t.members.some((m) => m.id === ctx.user.id)).map((t) => [t.id, t.color]));
+  const blocks = rows.filter((r) => r.lit && mine.has(owners.get(r.id))).slice(0, LIT_SHOWN)
+    .map((r) => ({ id: r.id, polygon: r.polygon, turf_id: owners.get(r.id), color: mine.get(owners.get(r.id)) || null }));
+  return c.json({ blocks });
+});
+
 // The shift wrap: the shift a member just finished, with what they logged
 // on it and the blocks they talked on and lit. From half an hour before it
 // began to an hour after it ended, since people start early and log late.
