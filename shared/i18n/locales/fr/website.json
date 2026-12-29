@@ -3896,5 +3896,235 @@
     "text": "Enregistré comme brouillon",
     "source_hash": "cfe10b10b173cb2a",
     "origin": "claude"
+  },
+  "website.act.title": {
+    "text": "Pétitions et engagements",
+    "source_hash": "ca150c145ebfa064",
+    "origin": "claude"
+  },
+  "website.act.back": {
+    "text": "← Pétitions et engagements",
+    "source_hash": "2b923b01b9814ca5",
+    "origin": "claude"
+  },
+  "website.act.new": {
+    "text": "Nouvelle pétition ou nouvel engagement",
+    "source_hash": "fe5b7dfc10346a1c",
+    "origin": "claude"
+  },
+  "website.act.newPetition": {
+    "text": "Nouvelle pétition",
+    "source_hash": "234c8de101601693",
+    "origin": "claude"
+  },
+  "website.act.newPledge": {
+    "text": "Nouvel engagement",
+    "source_hash": "fd867624472567b6",
+    "origin": "claude"
+  },
+  "website.act.untitled": {
+    "text": "Sans titre",
+    "source_hash": "39b5650df292f614",
+    "origin": "claude"
+  },
+  "website.act.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "website.act.none": {
+    "text": "Rien pour l’instant. Chacun a sa propre page (/act/…) et peut devenir une section sur n’importe quelle page.",
+    "source_hash": "91e92a0b82b4305f",
+    "origin": "claude"
+  },
+  "website.act.gone": {
+    "text": "Cet élément n’existe plus — il a peut-être été supprimé.",
+    "source_hash": "918067fae5199235",
+    "origin": "claude"
+  },
+  "website.act.kind.petition": {
+    "text": "Pétition",
+    "source_hash": "813a8d2e38809a69",
+    "origin": "claude"
+  },
+  "website.act.kind.pledge": {
+    "text": "Engagement",
+    "source_hash": "95370aba71a54f30",
+    "origin": "claude"
+  },
+  "website.act.open": {
+    "text": "Ouvert",
+    "source_hash": "7979cb8d275e84ce",
+    "origin": "claude"
+  },
+  "website.act.closed": {
+    "text": "Fermé",
+    "source_hash": "c7164f966532fbbe",
+    "origin": "claude"
+  },
+  "website.act.signed": {
+    "text": "{count} signatures",
+    "source_hash": "9f9f74b1cc60be1f",
+    "origin": "claude"
+  },
+  "website.act.signedOf": {
+    "text": "{count} signatures sur {goal}",
+    "source_hash": "accfb36c4f118bb4",
+    "origin": "claude"
+  },
+  "website.act.pct": {
+    "text": "{pct} % de l’objectif",
+    "source_hash": "2a910bc5c35da09d",
+    "origin": "claude"
+  },
+  "website.act.who": {
+    "text": "Voir qui a signé",
+    "source_hash": "478b8e6392e4ff5b",
+    "origin": "claude"
+  },
+  "website.act.notSaved": {
+    "text": "Pas encore enregistré",
+    "source_hash": "6a64bb88486583b5",
+    "origin": "claude"
+  },
+  "website.act.close": {
+    "text": "Fermer",
+    "source_hash": "6f521127f734fe08",
+    "origin": "claude"
+  },
+  "website.act.reopen": {
+    "text": "Rouvrir",
+    "source_hash": "593ff7b3457a1f12",
+    "origin": "claude"
+  },
+  "website.act.saving": {
+    "text": "Enregistrement…",
+    "source_hash": "90f723fcaabbeafe",
+    "origin": "claude"
+  },
+  "website.act.make": {
+    "text": "Créer",
+    "source_hash": "f0ec12d15843b729",
+    "origin": "claude"
+  },
+  "website.act.save": {
+    "text": "Enregistrer",
+    "source_hash": "c5fe05a646249467",
+    "origin": "claude"
+  },
+  "website.act.more": {
+    "text": "Plus d’options",
+    "source_hash": "fa8cd2125addd2ce",
+    "origin": "claude"
+  },
+  "website.act.view": {
+    "text": "Voir sur le site",
+    "source_hash": "9c3b94b603bb7510",
+    "origin": "claude"
+  },
+  "website.act.delete": {
+    "text": "Supprimer",
+    "source_hash": "54d4f433d79d6229",
+    "origin": "claude"
+  },
+  "website.act.which": {
+    "text": "Une pétition ou un engagement ?",
+    "source_hash": "12293e982046950e",
+    "origin": "claude"
+  },
+  "website.act.whichHint": {
+    "text": "Une pétition demande quelque chose ; un engagement est une promesse que les gens font (voter, faire du bénévolat).",
+    "source_hash": "f5b100cd3fa832d9",
+    "origin": "claude"
+  },
+  "website.act.fixedPetition": {
+    "text": "Une pétition — des personnes l’ont signée, alors elle le reste.",
+    "source_hash": "5af8c654b1f44fc3",
+    "origin": "claude"
+  },
+  "website.act.fixedPledge": {
+    "text": "Un engagement — des personnes l’ont signé, alors il le reste.",
+    "source_hash": "e446e2aa68e07091",
+    "origin": "claude"
+  },
+  "website.act.tagHint": {
+    "text": "Chaque personne qui signe reçoit l’étiquette « {tag} » dans Personnes. Un nouveau titre change l’étiquette des prochaines signatures.",
+    "source_hash": "93d3458c4f7f3202",
+    "origin": "claude"
+  },
+  "website.act.f.title": {
+    "text": "Titre",
+    "source_hash": "6f6d29cc8eed3585",
+    "origin": "claude"
+  },
+  "website.act.f.statement": {
+    "text": "Ce que les gens signent (l’énoncé)",
+    "source_hash": "9d906c54ccdb1e98",
+    "origin": "claude"
+  },
+  "website.act.f.excerpt": {
+    "text": "Court extrait (dans les listes et les partages)",
+    "source_hash": "55f34fb77ac830c7",
+    "origin": "claude"
+  },
+  "website.act.f.body": {
+    "text": "Plus de détails",
+    "source_hash": "5a9c5b68f16ee7e0",
+    "origin": "claude"
+  },
+  "website.act.f.goal": {
+    "text": "Objectif (signatures)",
+    "source_hash": "1e2b361f22ed1889",
+    "origin": "claude"
+  },
+  "website.act.f.address": {
+    "text": "Adresse",
+    "source_hash": "11944748874efdc2",
+    "origin": "claude"
+  },
+  "website.act.err.title": {
+    "text": "Donnez-lui un titre",
+    "source_hash": "259324e4b5b811a1",
+    "origin": "claude"
+  },
+  "website.act.err.goal": {
+    "text": "L’objectif : un nombre entier, 1 ou plus — ou laissez-le vide",
+    "source_hash": "2f79528c8a99235a",
+    "origin": "claude"
+  },
+  "website.act.said.deleted": {
+    "text": "« {title} » supprimé",
+    "source_hash": "264b28249f10f292",
+    "origin": "claude"
+  },
+  "website.act.said.back": {
+    "text": "« {title} » est de retour",
+    "source_hash": "eeb5f01935ddc63a",
+    "origin": "claude"
+  },
+  "website.act.said.backAt": {
+    "text": "« {title} » est de retour, à /act/{slug}",
+    "source_hash": "2bbc0af595dcb58d",
+    "origin": "claude"
+  },
+  "website.act.said.made": {
+    "text": "Créé — ouvert aux signatures à /act/{slug}",
+    "source_hash": "a6f34a5eb0a5183d",
+    "origin": "claude"
+  },
+  "website.act.said.saved": {
+    "text": "Enregistré — le site a le changement",
+    "source_hash": "99eb585d01107cbc",
+    "origin": "claude"
+  },
+  "website.act.said.open": {
+    "text": "Rouvert — les gens peuvent signer",
+    "source_hash": "3bc40ace031dd9ec",
+    "origin": "claude"
+  },
+  "website.act.said.closed": {
+    "text": "Fermé — plus de signatures ; sa page l’indique",
+    "source_hash": "d6f7a73b1641d625",
+    "origin": "claude"
   }
 }
