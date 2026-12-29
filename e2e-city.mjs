@@ -247,6 +247,31 @@ check('the captain sees their turf: its crew, its lit blocks, and that none are 
 check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
 await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });
+// ── Your circle: the crew's week, and a thank-you in the captain's words ──
+await vpage.waitForSelector('[data-testid="circle"]', { timeout: 15000 });
+const circleApi = (await vapi('/circle')).json.circles[0].members;
+const circleText = (await vpage.locator('[data-testid="circle"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees their crew by name with each one’s week, and is not in the list themselves',
+  circleApi.length === 1 && circleApi[0].name === 'Marco Manager' && /Your circle/.test(circleText) && circleText.includes('Marco Manager')
+  && circleText.includes(`${circleApi[0].doors} door`) && circleText.includes(`${circleApi[0].conversations} conversation`) && !/Vi Volunteer/.test(circleText), circleText);
+await vpage.locator('[data-testid="circle-member"]').getByRole('button', { name: 'Say thanks' }).click();
+const thanksWords = `Marco, thank you for the doors on 72 Ave. ${tag}`;
+await vpage.getByLabel('Your thanks to Marco Manager').fill(thanksWords);
+check('390: Today with the thank-you box fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="circle"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/11-circle-390.png` });
+await vpage.getByRole('button', { name: 'Send thanks' }).click();
+await vpage.waitForFunction(() => /Sent\. Marco Manager will see it on their Today/.test(document.querySelector('[data-testid="circle"]')?.innerText || ''), null, { timeout: 15000 });
+check('the thank-you is sent, and the card says where it shows', true);
+check('a second one the same day is refused', (await vapi('/actions/circle.thank', { turf_id: kept.id, user_id: meUser.id, words: 'again' })).status === 409);
+await page.goto(`${ADMIN}/`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="circle-thanks"]', { timeout: 15000 });
+const thanksText = (await page.locator('[data-testid="circle-thanks"]').innerText()).replace(/\s+/g, ' ');
+check('the crew member reads it on their own Today, in the captain’s words', thanksText.includes(thanksWords) && /From Vi Volunteer, captain of East side/.test(thanksText), thanksText);
+await page.screenshot({ path: `${SHOTS}/12-thanks-1360.png` });
+await page.goto(`${ADMIN}/city`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
+
 // ── The captain asks their own crew to a short shift ──
 check('with no shift short, the captain is offered nothing to ask', await vpage.locator('[data-testid="captain-ask"]').count() === 0);
 const winv = (await api('/actions/member.invite', { email: `wes+${tag}@city.example`, role: 'volunteer' })).json;

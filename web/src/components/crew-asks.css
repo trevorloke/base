@@ -7,3 +7,9 @@
 .crew-ask__acts { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-3); }
 .crew-ask__acts .btn { min-height: var(--ctl); padding: 0 16px; }
 .crew-asks__said { margin: 0 0 var(--s-2); font-weight: 600; color: var(--ok); }
+
+/* Your circle: the thank-you a captain writes, and the one a member reads. */
+.circle-thank { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+.circle-thank textarea { width: 100%; box-sizing: border-box; font: inherit; padding: var(--s-2); border: var(--border); border-radius: var(--r-ctl, 8px); }
+.circle-turf { margin: var(--s-3) 0 var(--s-1); font-size: 15px; }
+.circle-words { white-space: pre-wrap; overflow-wrap: anywhere; }

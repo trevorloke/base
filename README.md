@@ -1667,6 +1667,13 @@ manager's loader for the city's file. It reads again every half minute.
   would read. Play draws those blocks dashed on the map; nothing is saved.
   Reading Play Saturday as a planning tool for clients, and this rule, are
   base.win's own (`rules.js` `playOf`).
+- **Your circle** (`server/ext/circle`, `Circle.jsx` on Today) is what a
+  turf's captain sees of their own crew: each member by name with the last
+  seven days of their own logged work (doors, conversations, blocks lit),
+  and a thank-you in the captain's own words (`circle.thank`, 280
+  characters, once a day a person). It shows on that person's Today; no
+  text or email is sent. A circle is the turf's crew: nothing new is kept
+  about who is in it. The words stay out of the event log.
 - **Surrey is the first real city it was tried on** (Dec 2026): the 2,406
   census blocks and nine communities the City of Surrey publishes on its
   map server (`gisservices.surrey.ca`, layers `CensusData/6` and
