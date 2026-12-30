@@ -26,7 +26,7 @@ The phone knows which door you're at. Say how it went, confirm with one tap, and
 ## Conversations, not dialing
 Callers talk. The rules engine picks the fastest legal way to connect each number, and the notes write themselves.
 ## Agents draft, people decide Decide is live
-Every draft waits on Decide for a manager's yes, and nothing is sent without one. Agents that write those drafts overnight are next.
+Every draft waits on Decide for a manager's yes, and nothing is sent without one.
 ## Organizing where people already are
 Captains run their own group chats with a daily share pack from base.win. Every sign-up, shift, and gift from their link is credited to them.
 ## Walled data, shared learning
