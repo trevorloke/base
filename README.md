@@ -1654,6 +1654,58 @@ manager's loader for the city's file. It reads again every half minute.
   them. Many cities publish blocks with no names: then a second file of
   neighbourhood shapes places each block by its middle, and blocks are named
   by their place in the file. Loading again replaces what was there.
+  Where neighbourhood shapes overlap, the smallest one holding the block's
+  middle names it; a block that wraps another keeps its hole, so nobody is
+  counted on two blocks.
+- **Play Saturday** (`GET /api/blocks/saturday`, the card above the City
+  map) is a plan for the desk, never a count: the shifts on the coming
+  Saturday, the turfs they carry, and the dark blocks with someone on file
+  on those turfs. "If every crew finishes its turf" lights them all. "At
+  your pace" multiplies the places filled by the campaign's own last four
+  weeks (blocks lit over places held on shifts with a turf), and says
+  nothing until those four weeks exist. Each comes with the meter as it
+  would read. Play draws those blocks dashed on the map; nothing is saved.
+  Reading Play Saturday as a planning tool for clients, and this rule, are
+  base.win's own (`rules.js` `playOf`).
+- **Your circle** (`server/ext/circle`, `Circle.jsx` on Today) is what a
+  turf's captain sees of their own crew: each member by name with the last
+  seven days of their own logged work (doors, conversations, blocks lit),
+  and a thank-you in the captain's own words (`circle.thank`, 280
+  characters, once a day a person). It shows on that person's Today; no
+  text or email is sent. A circle is the turf's crew: nothing new is kept
+  about who is in it. The words stay out of the event log.
+  A captain also says where their circle talks (`circle.set`, table
+  `circles`): a name, the app (WhatsApp, Signal, Telegram, a Facebook
+  group, a text group or in person), the group's own invite link and up to
+  five topics. Their crew see it on their own Today with the way in
+  (`GET /api/circle/mine`). An invite link is taken only from that app's
+  own address and stays out of the event log. base.win posts nothing into
+  anyone's group.
+- **Live** (`server/ext/live`, `components/Live.js`) is one stream for
+  every screen: `GET /api/live` tells an open tab which kinds of thing just
+  changed (`blocks`, `crews`, `decide`, `circle`, `echo`, `stakeholders`),
+  by name only, and the screens showing them read again through their own
+  addresses. A conversation logged on a phone lights its block on City in
+  under a second (`e2e-city` holds it to two). A stream hears a topic at
+  once, then at most every two seconds; a volunteer's stream never hears
+  the desk's topics; no screen needs the stream to work. One instance
+  holds a campaign's streams, as with election day's live list.
+- **The stakeholder map** (`server/ext/stakeholders`, `/stakeholders`,
+  `e2e-stakeholders.mjs`) holds the organizations a campaign is building a
+  relationship with, in four columns: Champion, Ally, Engaged, Watching.
+  Each has a tag, a lead from the campaign's own desk team, the day of the
+  last touch and a next step. One with no touch on file, or none in 30
+  days, is marked quiet. The desk keeps it (the Outreach area); nothing is
+  sent to anyone from it, and it names no person on file.
+- **Surrey is the first real city it was tried on** (Dec 2026): the 2,406
+  census blocks and nine communities the City of Surrey publishes on its
+  map server (`gisservices.surrey.ca`, layers `CensusData/6` and
+  `Public/Legal/14`), with 100,000 made-up people. `scripts/bench-city.mjs`
+  loads any city's two files the same way and times it: Surrey loads in
+  about 0.2 s and counts in about 0.6 s. The city's blocks are from the
+  2011 census; Statistics Canada's 2021 blocks would be the ones to load
+  for a campaign. What the real files exposed is pinned in
+  `server/test/blocks-real-city.test.js`.
 - **A block is lit once anyone living on it has had a real conversation
   with the campaign**: a logged contact that reached them, at the door, on
   the phone or by text. A knock nobody answered lights nothing. Nothing is

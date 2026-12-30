@@ -73,12 +73,15 @@ test('no suite names a browser path or loads Playwright itself: one launcher', (
 // scrollTo, scrollBy, scroll and scrollIntoView with a promise that settles
 // once the scroll has finished. An evaluate whose arrow hands that promise
 // back makes Playwright wait on it, with no time limit of its own: half a
-// second a call on a page that scrolls smoothly, and for ever when it never
-// settles. That is how e2e-front, scrolling apps/front a screen at a time,
-// stood still until the runner stopped it at 10 minutes (nightly run of
-// Dec 9, 2026). A suite scrolls in a block body and returns nothing.
+// second a call on a page that scrolls smoothly. A suite scrolls in a block
+// body and returns nothing.
 // Held for e2e-front, whose page scrolls smoothly (apps/front: html
 // {scroll-behavior:smooth}) and which scrolls it a screen at a time.
+// (This promise was first taken for why e2e-front stood still until the
+// runner stopped it at 10 minutes, the nightly run of Dec 9, 2026. It was
+// not: the suite stood still on later nights too, with no promise handed
+// back. The browser itself had stopped drawing the page; see the test after
+// the next one.)
 const scrollPromiseHandedBack = (src) => src.split('\n')
   .map((line, i) => [i + 1, line])
   .filter(([, line]) => /\.evaluate\(\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>(?!\s*\{)\s*(?:[^;]*?\.)?scroll(?:To|By|IntoView)?\(/.test(line))
@@ -101,6 +104,32 @@ test('every scroll e2e-front makes in the page is instant', () => {
       .filter((m) => !/^[^;]*?behavior:\s*'instant'/.test(m[0]))
       .map((m) => `${n}: ${m[0].slice(0, 80)}`));
   assert.deepEqual(smooth, [], 'a scroll that leaves its behaviour to the page');
+});
+
+// What did stand e2e-front still: now and then the browser stops drawing a
+// page that a script is scrolling down, and the page's next scripted scroll
+// waits on that for good (e2e-front.mjs, `answered`, says what a trace of it
+// showed). It was seen when the page was scrolled a step at a time with a
+// pause of about two frames between the steps, whether the pause was a sleep
+// or a wait on two frames, and not when a screen was scrolled every frame.
+// Two things are held here. A walk down the page is made inside the page, a
+// screen every frame of the browser's (`__frame`), never a step at a time
+// from the suite; and it is made inside `answered`, which closes a visit
+// gone silent and makes it again, so that a browser that stops is a line in
+// the log and not ten minutes of nothing.
+test('e2e-front walks a page inside the page, a screen every frame, in a visit that is made again if the browser goes silent', () => {
+  const src = read('e2e-front.mjs');
+  const walks = [...src.matchAll(/for \(let y = 0; y < to; y \+= screen\) \{\n\s*window\.scrollTo\(\{ top: y, behavior: 'instant' \}\);\n\s*await window\.__frame\(\);\n/g)];
+  assert.equal(walks.length, 2, 'the two walks: every width in section 1, and reduced motion in section 7');
+  assert.doesNotMatch(src, /for \(let y = 0; y < tall;/, 'a walk stepped from the suite, with the browser left idle between the steps');
+  assert.match(src, /window\.__frame = \(\) => new Promise\(/, 'the browser\'s own frames, kept in every visit');
+  assert.ok(src.indexOf('window.__frame = ') < src.indexOf('page.clock.install()'), 'kept before the suite\'s clock takes the page\'s frames');
+  // Each walk is inside a visit made by `answered`, not by `visit` alone.
+  for (const m of walks) {
+    const before = src.slice(0, m.index);
+    const made = Math.max(before.lastIndexOf('await answered('), before.lastIndexOf('await visit('));
+    assert.ok(made >= 0 && before.startsWith('await answered(', made), 'a walk in a visit that is not made again');
+  }
 });
 
 test('playwright-core is a pinned devDependency, the same version in the lock file', () => {
@@ -534,6 +563,25 @@ test('the browser of a held run resolves this machine only, after the suite\'s o
   // The real staging walk launches the same browser outside the runner, and must reach staging.
   assert.ok(!/E2E_NO_OUTSIDE/.test(read('scripts/staging-walk.mjs')));
   assert.ok(!/E2E_NO_OUTSIDE|e2e-no-outside/.test(read('.github/workflows/staging-suite.yml')));
+});
+
+// e2e-desk-offline asks for a browser that keeps no compiled code with a
+// script it has run. With it kept, the nightly's browser now and then ends a
+// script that the service worker answered from its cache, the desk shows
+// "This screen didn’t load", and the suite's next wait runs out (the suite
+// says what was seen and measured, where it launches). The argument has to
+// reach the browser in a held run too, which is how the runner runs a suite.
+// It makes the fault rare and does not remove it, so the suite names a script
+// the browser ended, in every context it opens.
+test('e2e-desk-offline launches a browser that keeps no compiled code with a script, held or not, and names a script the browser ended', () => {
+  const flag = '--v8-cache-options=none';
+  const suite = read('e2e-desk-offline.mjs');
+  assert.ok(suite.includes(`const browser = await launchChromium({ args: ['${flag}'] });`), 'the suite asks for it');
+  assert.deepEqual(chromiumArgs([flag], {}), ['--no-sandbox', '--disable-dev-shm-usage', flag]);
+  assert.ok(chromiumArgs([flag], { E2E_NO_OUTSIDE: '1' }).includes(flag), 'kept in a held run');
+  assert.match(suite, /NOTE {2}the browser ended a script \(net::ERR_ABORTED\)/, 'the note');
+  const opened = suite.match(/browser\.newContext\(/g) || [];
+  assert.ok(opened.length > 0 && opened.length === (suite.match(/noteEnded\(await browser\.newContext\(/g) || []).length, 'every context is watched');
 });
 
 test('the modes humans had to remember are in the table: BASE_PATH, jobs every second, BIG=1, the website hosts', () => {

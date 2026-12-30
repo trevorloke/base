@@ -90,6 +90,7 @@ import { liveT } from '../lang-store.js';
 import CrewAsks from '../components/CrewAsks.jsx';
 import MyBlocks, { ShiftWrap, MyTurf } from '../components/MyBlocks.jsx';
 import CaptainAsk from '../components/CaptainAsk.jsx';
+import Circle, { Thanks, CrewGroup } from '../components/Circle.jsx';
 import Echo from '../components/Echo.jsx';
 import todayEnglish from '@base-win/shared/i18n/en/today.js';
 import decideEnglish from '@base-win/shared/i18n/en/decide.js';
@@ -1044,6 +1045,7 @@ function VolunteerToday({ b, me }) {
       {/* The desk asked whether they can take a seat on a short shift (ext/crews). */}
       <CrewAsks me={me} />
       {/* What they logged, since done by someone else (ext/echo). */}
+      <Thanks />
       <Echo me={me} />
       {/* The shift they just finished: what they logged on it (ext/blocks). */}
       <ShiftWrap />
@@ -1076,6 +1078,8 @@ function VolunteerToday({ b, me }) {
       {/* The blocks they have had a conversation on (ext/blocks), once the city's blocks are loaded. */}
       <MyTurf />
       <CaptainAsk me={me} />
+      <Circle />
+      <CrewGroup />
       <MyBlocks />
 
       <More>
@@ -1304,6 +1308,8 @@ function DeskToday({ b, me, nav, toast }) {
       )}
 
       <CrewAsks me={me} />
+      <Thanks />
+      <CrewGroup />
       <Echo me={me} />
       <NeedsYou b={b} me={me} />
 

@@ -131,3 +131,45 @@ export const mineOf = (rows, mine) => {
     .map((n) => ({ name: n.name, blocks: n.with_people, lit: n.lit, mine: blocks.filter((b) => b.neighbourhood === n.name).length }));
   return { blocks, lit: blocks.length, first: blocks.filter((b) => b.first).length, neighbourhoods };
 };
+
+// Play Saturday (GET /blocks/saturday): what the coming Saturday's shifts
+// could light, as a count a person can make by hand.
+//
+//   rows     the blocks as counted, each with id, name, neighbourhood, people, lit
+//   owners   block id → turf id (ownersOf)
+//   shifts   Saturday's shifts: [{ id, people, turfs: [turf id] }]
+//   share    the meter's share (shareOf), or null with no win number
+//   history  { blocks, places }: blocks first lit and places held on shifts
+//            that carried a turf, over the last four weeks
+//
+// The blocks in play are the dark ones with someone on file, on a turf a
+// Saturday shift carries, in the order a list is read: by turf, then name.
+//   at_most  all of them: every crew finishes its turf
+//   at_pace  the campaign's own pace (blocks lit per place held) times the
+//            places filled on Saturday, never more than at_most. null until
+//            the campaign has four weeks with a block lit and a place held.
+// Each comes with the meter as it would read then.
+export const PLAY_WEEKS = 4;
+export const playOf = ({ rows, owners, shifts, share, history }) => {
+  const turfs = new Set(shifts.flatMap((s) => s.turfs));
+  const people = shifts.reduce((a, s) => a + s.people, 0);
+  const play = rows.filter((r) => !litOf(r) && r.people > 0 && turfs.has(owners.get(r.id)))
+    .sort((a, b) => String(owners.get(a.id)).localeCompare(String(owners.get(b.id))) || a.name.localeCompare(b.name));
+  const meterWith = (n) => {
+    const lit = new Set(play.slice(0, n).map((r) => r.id));
+    return meterOf(tally(rows.map((r) => (lit.has(r.id) ? { ...r, lit: true } : r)), share));
+  };
+  const pace = history && history.blocks > 0 && history.places > 0 ? history.blocks / history.places : null;
+  const atPace = pace == null ? null : Math.min(play.length, Math.round(pace * people));
+  return {
+    people,
+    blocks: play.map((r) => r.id),
+    meter: meterOf(tally(rows, share)),
+    at_most: { blocks: play.length, meter: meterWith(play.length) },
+    at_pace: atPace == null ? null : { blocks: atPace, meter: meterWith(atPace), per_place: Math.round(pace * 10) / 10, from: history },
+  };
+};
+
+// The coming Saturday as YYYY-MM-DD: today, if today is one. days are the
+// next seven days in the campaign's zone, today first.
+export const saturdayOf = (days) => days.find((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6) || null;

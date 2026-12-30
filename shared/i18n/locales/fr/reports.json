@@ -8,5 +8,296 @@
     "text": "La vérification de la nuit dernière a échoué à l’écriture {entry} : quelque chose a modifié le registre après son inscription. Avisez le soutien de base.win aujourd’hui et ne supprimez rien entre-temps.",
     "source_hash": "3756fb46738e6884",
     "origin": "claude"
+  },
+  "reports.walk.title": {
+    "text": "Liste de porte-à-porte",
+    "source_hash": "c758e23aafde5e4c",
+    "origin": "claude"
+  },
+  "reports.walk.backReports": {
+    "text": "← Rapports",
+    "source_hash": "ec0995fe1aeb901d",
+    "origin": "claude"
+  },
+  "reports.walk.backTurfs": {
+    "text": "← Secteurs",
+    "source_hash": "0b73c73271d764fb",
+    "origin": "claude"
+  },
+  "reports.walk.backChoose": {
+    "text": "← Choisir un autre secteur",
+    "source_hash": "85af2c67292785ba",
+    "origin": "claude"
+  },
+  "reports.walk.loading": {
+    "text": "Chargement…",
+    "source_hash": "4bd521ece65cb85b",
+    "origin": "claude"
+  },
+  "reports.walk.unavailable": {
+    "text": "Non disponible",
+    "source_hash": "08885dd018d676bc",
+    "origin": "claude"
+  },
+  "reports.walk.unavailableRetry": {
+    "text": "Non disponible — {retry}",
+    "source_hash": "282ed6384229c172",
+    "origin": "claude"
+  },
+  "reports.walk.tryAgain": {
+    "text": "Réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "reports.walk.noTurfs": {
+    "text": "Aucun secteur pour l’instant.",
+    "source_hash": "2026080c43c933c9",
+    "origin": "claude"
+  },
+  "reports.walk.drawTurf": {
+    "text": "Tracer un secteur",
+    "source_hash": "1618179e2bc03db8",
+    "origin": "claude"
+  },
+  "reports.walk.choose": {
+    "text": "Choisissez un secteur pour imprimer ses portes.",
+    "source_hash": "19ecc75b3bf641c7",
+    "origin": "claude"
+  },
+  "reports.walk.findTurf": {
+    "text": "Trouver un secteur",
+    "source_hash": "ff1c00a12caacbcc",
+    "origin": "claude"
+  },
+  "reports.walk.noTurfNamed": {
+    "text": "Aucun secteur de ce nom.",
+    "source_hash": "c195805f40b6ee5e",
+    "origin": "claude"
+  },
+  "reports.walk.unplaced": {
+    "text": {
+      "one": "{count} personne ayant une adresse n’est pas encore sur la carte; elle ne figure donc sur aucune liste de porte-à-porte.",
+      "many": "{count} de personnes ayant une adresse ne sont pas encore sur la carte; elles ne figurent donc sur aucune liste de porte-à-porte.",
+      "other": "{count} personnes ayant une adresse ne sont pas encore sur la carte; elles ne figurent donc sur aucune liste de porte-à-porte."
+    },
+    "source_hash": "88ac0a915765fec3",
+    "origin": "claude"
+  },
+  "reports.walk.notOnMap": {
+    "text": "Carte → Pas sur la carte",
+    "source_hash": "2a1878c8a099e4fc",
+    "origin": "claude"
+  },
+  "reports.walk.tick.notHome": {
+    "text": "Absent",
+    "source_hash": "e63a1891134b0705",
+    "origin": "claude"
+  },
+  "reports.walk.tick.refused": {
+    "text": "Refus",
+    "source_hash": "c8c1b8775a0354f5",
+    "origin": "claude"
+  },
+  "reports.walk.tick.moved": {
+    "text": "Déménagé",
+    "source_hash": "c38911235f7ba81a",
+    "origin": "claude"
+  },
+  "reports.walk.tick.leftFlyer": {
+    "text": "Dépliant laissé",
+    "source_hash": "42229292162f4206",
+    "origin": "claude"
+  },
+  "reports.walk.tick.cantGetIn": {
+    "text": "Accès impossible",
+    "source_hash": "4f182bfb4a1aa747",
+    "origin": "claude"
+  },
+  "reports.walk.tick.sign": {
+    "text": "Pancarte",
+    "source_hash": "8ea33a82a1a24648",
+    "origin": "claude"
+  },
+  "reports.walk.tick.volunteer": {
+    "text": "Bénévole",
+    "source_hash": "dd8a8a2f86a3a7e4",
+    "origin": "claude"
+  },
+  "reports.walk.done": {
+    "text": "Fait",
+    "source_hash": "6c715a06b4a2936f",
+    "origin": "claude"
+  },
+  "reports.walk.again": {
+    "text": "À réessayer",
+    "source_hash": "a102c933eb234967",
+    "origin": "claude"
+  },
+  "reports.walk.last": {
+    "text": "Dernière réponse : {word}",
+    "source_hash": "2f9fff650ff25a82",
+    "origin": "claude"
+  },
+  "reports.walk.voted": {
+    "text": "A voté",
+    "source_hash": "bc6258eae9e969c1",
+    "origin": "claude"
+  },
+  "reports.walk.skip": {
+    "text": "Ne pas contacter — passer",
+    "source_hash": "205d3ed99c3c0d1d",
+    "origin": "claude"
+  },
+  "reports.walk.noStreet": {
+    "text": "Sans rue",
+    "source_hash": "987b6bf93a0bc467",
+    "origin": "claude"
+  },
+  "reports.walk.otherAddresses": {
+    "text": "Autres adresses",
+    "source_hash": "32321d53e41f61b1",
+    "origin": "claude"
+  },
+  "reports.walk.building": {
+    "text": {
+      "one": "Immeuble · {count} logement",
+      "many": "Immeuble · {count} de logements",
+      "other": "Immeuble · {count} logements"
+    },
+    "source_hash": "4a0230a67f0071ba",
+    "origin": "claude"
+  },
+  "reports.walk.sheetTitle": {
+    "text": "{turf} — liste de porte-à-porte",
+    "source_hash": "8017952e2db55e86",
+    "origin": "claude"
+  },
+  "reports.walk.doors": {
+    "text": {
+      "one": "{count} porte",
+      "many": "{count} de portes",
+      "other": "{count} portes"
+    },
+    "source_hash": "9a0c4a2a637da39f",
+    "origin": "claude"
+  },
+  "reports.walk.people": {
+    "text": {
+      "one": "{count} personne",
+      "many": "{count} de personnes",
+      "other": "{count} personnes"
+    },
+    "source_hash": "3f689c8354420b5c",
+    "origin": "claude"
+  },
+  "reports.walk.printedLower": {
+    "text": "imprimée le {when}",
+    "source_hash": "cb6768a29467fd91",
+    "origin": "claude"
+  },
+  "reports.walk.printedOn": {
+    "text": "Imprimée le {when}",
+    "source_hash": "6ebd1e70586dd79c",
+    "origin": "claude"
+  },
+  "reports.walk.printedBy": {
+    "text": "Imprimée le {when} par {name}",
+    "source_hash": "b086636d452bd2a4",
+    "origin": "claude"
+  },
+  "reports.walk.fill": {
+    "text": "Solliciteur ____________  Date ________  Retour au bureau avant ________",
+    "source_hash": "461529a1aca9f195",
+    "origin": "claude"
+  },
+  "reports.walk.who": {
+    "text": "Si la personne est opposée, inscrivez la lettre de son choix de vote : {list}",
+    "source_hash": "5501df8a73d74d9a",
+    "origin": "claude"
+  },
+  "reports.walk.script": {
+    "text": "Script",
+    "source_hash": "629fe9d383d17e31",
+    "origin": "claude"
+  },
+  "reports.walk.noneLeft": {
+    "text": "Plus aucune porte à faire dans ce secteur.",
+    "source_hash": "03fce8c7428aaacd",
+    "origin": "claude"
+  },
+  "reports.walk.noneYet": {
+    "text": "Aucune porte sur la carte dans ce secteur pour l’instant.",
+    "source_hash": "3e67d4c2c3439550",
+    "origin": "claude"
+  },
+  "reports.walk.doorAndPeople": {
+    "text": "Porte et personnes",
+    "source_hash": "75649b28ca815f6c",
+    "origin": "claude"
+  },
+  "reports.walk.note": {
+    "text": "Note",
+    "source_hash": "3899ce91fa3a44e8",
+    "origin": "claude"
+  },
+  "reports.walk.showingFirst": {
+    "text": "Voici les {count} premières portes. Divisez le secteur sur la carte pour imprimer le reste.",
+    "source_hash": "8a071255266d3b24",
+    "origin": "claude"
+  },
+  "reports.walk.private": {
+    "text": "Confidentiel — rapportez cette feuille au bureau.",
+    "source_hash": "f9bc201a8a7bb65b",
+    "origin": "claude"
+  },
+  "reports.walk.print": {
+    "text": "Imprimer",
+    "source_hash": "27a788db312317ca",
+    "origin": "claude"
+  },
+  "reports.walk.csv": {
+    "text": "Télécharger le CSV",
+    "source_hash": "2ef821cc64054d80",
+    "origin": "claude"
+  },
+  "reports.walk.csvNote": {
+    "text": "Dans le CSV, le logement est écrit en mots, comme sur la feuille : « Unit 1203 », « Basement suite ».",
+    "source_hash": "1cb61299c750b819",
+    "origin": "claude"
+  },
+  "reports.walk.doorsGroup": {
+    "text": "Portes",
+    "source_hash": "5deda324b4eb798f",
+    "origin": "claude"
+  },
+  "reports.walk.stillToKnock": {
+    "text": "Encore à faire",
+    "source_hash": "08ec7311274c452f",
+    "origin": "claude"
+  },
+  "reports.walk.everyDoor": {
+    "text": "Toutes les portes",
+    "source_hash": "fb1dcabe0e8995c7",
+    "origin": "claude"
+  },
+  "reports.walk.scriptOn": {
+    "text": "Script : oui",
+    "source_hash": "086504bf1d603a58",
+    "origin": "claude"
+  },
+  "reports.walk.scriptOff": {
+    "text": "Script : non",
+    "source_hash": "f4a97c7f80d4e0ad",
+    "origin": "claude"
+  },
+  "reports.walk.openMap": {
+    "text": "Ouvrir la carte",
+    "source_hash": "a2d3ae78f7df0000",
+    "origin": "claude"
+  },
+  "reports.walk.noSuchTurf": {
+    "text": "Secteur introuvable.",
+    "source_hash": "6481693afa359557",
+    "origin": "claude"
   }
 }

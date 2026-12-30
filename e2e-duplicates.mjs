@@ -67,8 +67,12 @@ const ask = await anaPair.locator('.ops-confirm').innerText();
 check('Keep this one asks once: "Make them one: keep Ana Example …?"', /Make them one: keep Ana Example/.test(ask), ask);
 await anaPair.locator('button:has-text("Merge")').click();
 await page.waitForSelector('.ops-done', { timeout: 8000 }).catch(() => {});
-check('"✓ Ana Example: one record"; one pair left', /Ana Example: one record/.test(await page.innerText('.ops-done').catch(() => ''))
-  && await page.locator('.dup-pair').count() === 1);
+// The line is said at once; the list is asked for again and loses the pair
+// only when that answer is in (Duplicates.jsx: done). Both are waited for.
+await page.waitForFunction(() => document.querySelectorAll('.dup-pair').length === 1, null, { timeout: 8000 }).catch(() => {});
+const mergedSays = await page.innerText('.ops-done').catch(() => '');
+const pairsLeft = await page.locator('.dup-pair').count();
+check('"✓ Ana Example: one record"; one pair left', /Ana Example: one record/.test(mergedSays) && pairsLeft === 1, `${mergedSays} · ${pairsLeft} left`);
 const kept = (await api(`/persons/${a1.id}`)).json;
 check('the kept record: its phone, the other’s address, the talk', kept.person.phone === '604-555-0101' && kept.person.address === '1 Main St' && kept.contacts.length === 1,
   JSON.stringify([kept.person.phone, kept.person.address, kept.contacts.length]));

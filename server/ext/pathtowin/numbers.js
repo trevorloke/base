@@ -19,12 +19,14 @@
 //
 // Turfs: each turf's corners bound the read (persons_ws_geo_idx, as
 // routes/api.js reads a turf's people), and Postgres's own polygon test
-// keeps the people inside (point <@ polygon: on the edge counts as inside).
+// keeps the people inside (point <@ polygon, scaled as lib/geo.js sqlPolygon
+// says: on the edge counts as inside).
 // A door is the address + unit, or the person with no address (the walk
 // list's door); it is knocked once anyone there has a door contact, any
 // outcome (the walk list's rule with no pass open).
 import { toLocal } from '../../lib/tzsql.js';
 import { doorSql } from '../../lib/doors.js';
+import { sqlPolygon, sqlPoint } from '../../lib/geo.js';
 import { now, clockShift } from '../../lib/clock.js';
 import { WEEKS } from './rules.js';
 
@@ -112,7 +114,7 @@ export const todayOf = async (db, tz) => {
 export const turfRows = async (db, ws, tz) => (await db.query(
   `with t as materialized (
      select t.id, t.name, t.color, t.polygon, t.created_at, b.s, b.w, b.n, b.e,
-            ('(' || b.pts || ')')::polygon as poly
+            ${sqlPolygon('b.pts')} as poly
        from turfs t
        cross join lateral (
          select min((e->>0)::float8) as s, min((e->>1)::float8) as w,
@@ -148,7 +150,7 @@ export const turfRows = async (db, ws, tz) => (await db.query(
                  from persons p
                 where p.workspace_id = $1 and p.deleted_at is null and p.lat is not null
                   and p.lat >= t.s and p.lat <= t.n and p.lng >= t.w and p.lng <= t.e
-                  and point(p.lng, p.lat) <@ t.poly
+                  and ${sqlPoint()} <@ t.poly
              ) i
             group by i.door
          ) d

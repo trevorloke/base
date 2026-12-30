@@ -1,3 +1,5 @@
+import { sqlPolygon, sqlPoint } from '../../lib/geo.js';
+
 // The block model's counting, in SQL (a city is thousands of blocks and
 // hundreds of thousands of people: none of them is read into the server
 // one by one). Per block: the people on file who live on it, how many of
@@ -7,10 +9,11 @@
 // As a turf's people are found (ext/pathtowin/numbers.js): a block's bounds
 // narrow the read (persons_ws_geo_idx) and Postgres's own polygon test
 // keeps the people inside. On the edge counts as inside, so a person
-// placed exactly on a shared edge can count on both blocks.
+// placed exactly on a shared edge can count on both blocks. A person inside
+// a block's hole (blocks.holes) is not on that block.
 export const blockRows = async (db, ws) => (await db.query(
   `with b as materialized (
-     select id, name, neighbourhood, polygon, s, w, n, e, ('(' || pts || ')')::polygon as poly
+     select id, name, neighbourhood, polygon, s, w, n, e, holes, ${sqlPolygon('pts')} as poly
        from blocks where workspace_id = $1
    )
    select b.id, b.name, b.neighbourhood, b.polygon,
@@ -26,7 +29,9 @@ export const blockRows = async (db, ws) => (await db.query(
              from persons p
             where p.workspace_id = $1 and p.deleted_at is null and p.lat is not null
               and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
-              and point(p.lng, p.lat) <@ b.poly
+              and ${sqlPoint()} <@ b.poly
+              and not exists (select 1 from jsonb_array_elements_text(b.holes) h(v)
+                               where ${sqlPoint()} <@ ${sqlPolygon('h.v')})
          ) i
      ) per
     order by b.neighbourhood, b.name, b.id`,
@@ -64,7 +69,7 @@ export const turfCrews = async (db, ws) => {
 // from and to, when given, keep only the conversations in that stretch of time.
 export const myBlocks = async (db, ws, userId, from = null, to = null) => (await db.query(
   `with b as materialized (
-     select id, s, w, n, e, ('(' || pts || ')')::polygon as poly from blocks where workspace_id = $1
+     select id, s, w, n, e, holes, ${sqlPolygon('pts')} as poly from blocks where workspace_id = $1
    )
    select b.id, per.at
      from b
@@ -77,7 +82,9 @@ export const myBlocks = async (db, ws, userId, from = null, to = null) => (await
           and ($4::timestamptz is null or c.created_at <= $4::timestamptz)
           and p.deleted_at is null and p.lat is not null
           and p.lat >= b.s and p.lat <= b.n and p.lng >= b.w and p.lng <= b.e
-          and point(p.lng, p.lat) <@ b.poly
+          and ${sqlPoint()} <@ b.poly
+          and not exists (select 1 from jsonb_array_elements_text(b.holes) h(v)
+                           where ${sqlPoint()} <@ ${sqlPolygon('h.v')})
      ) per
     where per.at is not null`,
   [ws, userId, from, to],
@@ -112,3 +119,27 @@ export const myTalks = async (db, ws, userId, from, to) => {
   )).rows[0];
   return { doors: Number(r?.doors) || 0, conversations: Number(r?.conversations) || 0 };
 };
+
+// Play Saturday: the shifts that start on one day in the campaign's zone,
+// each with the places filled (not declined, not a no-show) and the turfs
+// it carries.
+export const shiftsOn = async (db, ws, tz, day) => {
+  const shifts = (await db.query(
+    `select s.id, s.title, s.starts_at, s.ends_at,
+            (select count(*)::int from shift_assignments a
+              where a.shift_id = s.id and a.workspace_id = s.workspace_id and a.status in ('assigned', 'confirmed', 'completed')) as people
+       from shifts s
+      where s.workspace_id = $1 and s.deleted_at is null and (s.starts_at at time zone $2)::date = $3::date
+      order by s.starts_at, s.id`, [ws, tz, day])).rows;
+  const turfs = shifts.length ? (await db.query(
+    `select st.shift_id, t.id, t.name from shift_turfs st join turfs t on t.id = st.turf_id and t.deleted_at is null
+      where st.workspace_id = $1 and st.shift_id = any($2::uuid[]) order by t.name, t.id`, [ws, shifts.map((s) => s.id)])).rows : [];
+  return shifts.map((s) => ({ ...s, turfs: turfs.filter((t) => t.shift_id === s.id).map((t) => ({ id: t.id, name: t.name })) }));
+};
+
+// The places held on shifts that carried a turf and started between from and to.
+export const placesHeld = async (db, ws, from, to) => (await db.query(
+  `select count(*)::int as n from shift_assignments a join shifts s on s.id = a.shift_id and s.workspace_id = a.workspace_id
+    where a.workspace_id = $1 and s.deleted_at is null and a.status in ('assigned', 'confirmed', 'completed')
+      and s.starts_at >= $2::timestamptz and s.starts_at < $3::timestamptz
+      and exists (select 1 from shift_turfs st where st.shift_id = s.id)`, [ws, from, to])).rows[0].n;

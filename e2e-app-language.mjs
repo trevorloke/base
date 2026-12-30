@@ -142,6 +142,18 @@ try {
     check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
 
+    // The walking list's chooser reads in French.
+    await page.goto(`${BASE}/admin/reports/walk`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Liste de porte-à-porte', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const walkText = await page.locator('.qr-page').first().innerText().catch(() => '');
+    check('The walking list reads in French', /Liste de porte-à-porte/.test(walkText) && /← (Rapports|Secteurs)/.test(walkText) && !/Walking list|No turfs yet|Choose a turf/.test(walkText), walkText.replace(/\n/g, ' / ').slice(0, 300));
+
+    // Donations: the ledger's own words read in French.
+    await page.goto(`${BASE}/admin/money`, { waitUntil: 'domcontentloaded' });
+    await page.getByText('Recueilli cette année').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const moneyText = await page.locator('.ops-page').first().innerText().catch(() => '');
+    check('Donations read in French', /Dons/.test(moneyText) && /Inscrire un don/.test(moneyText) && /Recueilli cette année/.test(moneyText) && !/Raised this year|Log a gift|No gifts yet|Donations/.test(moneyText), moneyText.replace(/\n/g, ' / ').slice(0, 300));
+
     // Import donations: a pasted file is read, checked and counted in French.
     await page.goto(`${BASE}/admin/money/import`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Importer des dons', level: 1 }).waitFor({ timeout: 15000 });
@@ -234,6 +246,9 @@ try {
     // Settings → Members (the team): inviting, the members list and the two-step line read in French.
     await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
+    // The two-step line is asked for apart from the members (Team.jsx) and
+    // is on the screen only once its own answer is in: waited for as well.
+    await page.getByText('Connexion en deux étapes').first().waitFor({ timeout: 15000 }).catch(() => {});
     const teamText = await page.locator('.ot-page').innerText();
     check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
     // The switch for deleting people, on the same screen, reads in French.
