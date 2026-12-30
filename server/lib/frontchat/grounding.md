@@ -18,15 +18,15 @@ Sample data is not real. The demo shows how the app works. Features can be custo
 - Built by campaigners for campaigners
 ## The work does itself
 Most campaigns still run on a voter file, a spreadsheet, a dialer, a texting tool, a donation page, a group chat, and a dozen logins that never talk to each other. base.win replaces that stack with one walled workspace, and makes the work itself faster: no logging doors, no dialing, no blank page.
-## Paint your city
-Your campaign, shown as its city, block by block. When a volunteer has a real conversation on a block, it lights up in the colour of the captain who owns that neighbourhood. HQ sees how much of the win is lit. Volunteers see the blocks they lit themselves.
-Every block is weighted by its voters, so a tower with 400 voters counts for more than a street of 30 houses. The map lights up only from real conversations, never from guesses.
+## Paint your city Live
+Your campaign, shown as its city, block by block. When a volunteer has a real conversation on a block, it lights up in its turf's colour. HQ sees how much of the win is lit. Volunteers see the blocks they lit themselves, and a wrap-up after every shift.
+The map lights up only from real conversations, never from guesses. When a shift runs short, Crews finds the nearest volunteers who are available and asks them in the app.
 ## Hands-free field
 The phone knows which door you're at. Say how it went, confirm with one tap, and the next door is queued with the walk to get there.
 ## Conversations, not dialing
 Callers talk. The rules engine picks the fastest legal way to connect each number, and the notes write themselves.
-## Agents draft, people decide
-Texts, posts, thank-yous, and next steps arrive overnight, ready for a yes. Nothing goes out, gets spent, or gets published without one.
+## Agents draft, people decide Decide is live
+Every draft waits on Decide for a manager's yes, and nothing is sent without one.
 ## Organizing where people already are
 Captains run their own group chats with a daily share pack from base.win. Every sign-up, shift, and gift from their link is credited to them.
 ## Walled data, shared learning
