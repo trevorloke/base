@@ -25,7 +25,8 @@
 // person who moves, or a block file loaded again, never leaves a count
 // behind. The counts are kept a minute per campaign and dropped when a
 // conversation is logged or people come in, so a logged conversation lights
-// its block on the next read (at most one recount every 10 seconds).
+// its block on the next read. Screens are told at once that it changed
+// (ext/live), so the next read is within a second or two.
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { racesFor } from '@base-win/shared/canvass';
@@ -73,7 +74,6 @@ alter table map_scopes drop constraint if exists map_scopes_scope_check;
 `;
 
 const KEEP_MS = 60_000;
-const RECOUNT_MS = 10_000;
 // workspace id → { at, stale, promise }
 const kept = new Map();
 export const forget = (ws) => { const k = kept.get(ws); if (k) k.stale = true; };
@@ -89,7 +89,9 @@ export const scopeOf = async (db, ws) => {
 const rowsFor = (db, ws, fresh) => {
   const k = kept.get(ws);
   const age = k ? Date.now() - k.at : Infinity;
-  if (k && !fresh && (age < RECOUNT_MS || (!k.stale && age < KEEP_MS))) return k.promise;
+  // A count stands until something it counts changes (forget), or a minute.
+  // Readers arriving together share the one count under way.
+  if (k && !fresh && !k.stale && age < KEEP_MS) return k.promise;
   const next = { at: Date.now(), stale: false, promise: Promise.all([blockRows(db, ws), turfCrews(db, ws), scopeOf(db, ws)])
       .then(([counted, turfs, scope]) => {
         // Each row says whether it is lit, by this campaign's rule.

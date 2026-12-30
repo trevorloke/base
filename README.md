@@ -1681,6 +1681,15 @@ manager's loader for the city's file. It reads again every half minute.
   (`GET /api/circle/mine`). An invite link is taken only from that app's
   own address and stays out of the event log. base.win posts nothing into
   anyone's group.
+- **Live** (`server/ext/live`, `components/Live.js`) is one stream for
+  every screen: `GET /api/live` tells an open tab which kinds of thing just
+  changed (`blocks`, `crews`, `decide`, `circle`, `echo`, `stakeholders`),
+  by name only, and the screens showing them read again through their own
+  addresses. A conversation logged on a phone lights its block on City in
+  under a second (`e2e-city` holds it to two). A stream hears a topic at
+  once, then at most every two seconds; a volunteer's stream never hears
+  the desk's topics; no screen needs the stream to work. One instance
+  holds a campaign's streams, as with election day's live list.
 - **The stakeholder map** (`server/ext/stakeholders`, `/stakeholders`,
   `e2e-stakeholders.mjs`) holds the organizations a campaign is building a
   relationship with, in four columns: Champion, Ally, Engaged, Watching.

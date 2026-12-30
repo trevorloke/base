@@ -64,9 +64,23 @@ const urlsFor = (path, s) => {
   if (!/[:*]/.test(path)) return [path];
   return [...new Set([s.workspace, s.slug, s.person, s.turf, s.shift, s.manager].map((v) => fill(path, encodeURIComponent(v))))];
 };
+const firstOf = async (res) => {
+  const reader = res.body.getReader();
+  let text = '';
+  const end = Date.now() + 300;
+  try {
+    while (Date.now() < end) {
+      const r = await Promise.race([reader.read(), new Promise((done) => setTimeout(() => done({ late: true }), Math.max(1, end - Date.now())))]);
+      if (r.late || r.done) break;
+      text += new TextDecoder().decode(r.value);
+    }
+  } finally { reader.cancel().catch(() => {}); }
+  return text;
+};
 const ask = async (browser, url) => {
   const res = await app.request(url, { headers: browser?.cookie ? { cookie: browser.cookie } : {} });
-  const text = await res.text().catch(() => '');
+  // A stream never ends (GET /api/live): what it says first is read, then it is let go.
+  const text = /text\/event-stream/.test(res.headers.get('content-type') || '') ? await firstOf(res) : await res.text().catch(() => '');
   return { status: res.status, text, location: res.headers.get('location') || '' };
 };
 
