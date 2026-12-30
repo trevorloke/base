@@ -24,6 +24,7 @@ import { action } from '../api.js';
 import { NeedsSignalLine, NoSignal, noSignal, useOnline } from '../components/NoSignal.jsx';
 import { FIELDS_QUERY, KINDS, KIND_LABEL, hasChoices } from '../components/FieldsBits.jsx';
 import FieldToList from './FieldToList.jsx';
+import { t as wt } from '../people-words.js';
 import './shifts.css';
 import './surveys.css';
 import './fields.css';
@@ -31,7 +32,7 @@ import './fields.css';
 const fmtN = (n) => (Number(n) || 0).toLocaleString('en-CA');
 
 const CHOICES_MAX = 40;
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const filledIn = (n) => wt('people.fd.filledIn', { count: fmtN(n) });
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 function Switch({ on, onChange, disabled, label }) {
@@ -43,7 +44,7 @@ function Switch({ on, onChange, disabled, label }) {
     </button>
   );
 }
-const VolunteersSwitch = (p) => <Switch {...p} label="Volunteers can see this" />;
+const VolunteersSwitch = (p) => <Switch {...p} label={wt('people.fd.volunteersSee')} />;
 // The two Dwelling type and Campus fields the notice offers to turn into lists.
 export const LISTABLE_NAMES = ['dwelling type', 'campus'];
 
@@ -73,8 +74,8 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
   const submit = async (e) => {
     e.preventDefault();
     const clean = choices.map((c) => c.words.trim()).filter(Boolean);
-    if (!name.trim()) { setError('Add a name'); return; }
-    if (hasChoices(kind) && clean.length < 2) { setError('Add at least two choices'); return; }
+    if (!name.trim()) { setError(wt('people.fd.addName')); return; }
+    if (hasChoices(kind) && clean.length < 2) { setError(wt('people.fd.twoChoices')); return; }
     setError(null);
     const input = {};
     if (!initial || name.trim() !== initial.name) input.name = name.trim();
@@ -90,20 +91,18 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
   // Why the kinds are as they are, in one line.
   const kindLine = !kindLocked ? null
     : kind === initial.kind
-      ? `Filled in for ${plural(filled, 'person', 'people')} — ${{
-        text: 'it can become Long text', note: 'it can become Text', choice: 'it can become Pick several, Text or Long text',
-      }[initial.kind] || 'it can only become Text or Long text'}`
-      : kind === 'choices' ? `Each of the ${filled} keeps their choice — nothing is lost` : `Changes ${filled} to text — nothing is lost`;
+      ? wt({ text: 'people.fd.lockedText', note: 'people.fd.lockedNote', choice: 'people.fd.lockedChoice' }[initial.kind] || 'people.fd.lockedOther', { n: Number(filled), count: String(filled) })
+      : wt(kind === 'choices' ? 'people.fd.keepsChoice' : 'people.fd.toText', { count: String(filled) });
 
   return (
     <form className={`sv-qform fd-fform${primary ? ' card' : ''}`} onSubmit={submit} aria-label={submitLabel}>
       <div className="field">
-        <label htmlFor={`${uid}-name`}>Name</label>
+        <label htmlFor={`${uid}-name`}>{wt('people.fd.name')}</label>
         <input id={`${uid}-name`} className="input fd-input" required autoFocus={!initial} maxLength={60} autoComplete="off"
-          placeholder="Language at home" value={name} onChange={(e) => setName(e.target.value)} />
+          placeholder={wt('people.fd.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="field">
-        <span className="sv-label" id={`${uid}-kind`}>Type</span>
+        <span className="sv-label" id={`${uid}-kind`}>{wt('people.fd.type')}</span>
         <div className="sv-kinds" role="group" aria-labelledby={`${uid}-kind`}>
           {KINDS.map((k) => (
             <button key={k.code} type="button" className="sv-kind" aria-pressed={kind === k.code}
@@ -116,23 +115,23 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
       </div>
       {hasChoices(kind) && (
         <div className="field sv-choices">
-          <span className="sv-label">Choices</span>
+          <span className="sv-label">{wt('people.fd.choices')}</span>
           {choices.map((c, i) => {
             // A choice someone has keeps its words (they're what's on file).
             if (c.kept) {
               return (
                 <div className="sv-choice fd-choice--kept" key={c.key}>
                   <span className="fd-choice__words">{c.words}</span>
-                  <span className="fd-choice__n mono">{fmtN(used.get(c.words) || 0)} filled in</span>
+                  <span className="fd-choice__n mono">{filledIn(used.get(c.words) || 0)}</span>
                 </div>
               );
             }
             return (
               <div className="sv-choice" key={c.key}>
-                <input className="input" aria-label={`Choice ${i + 1}`} maxLength={80} autoComplete="off"
+                <input className="input" aria-label={wt('people.fd.choiceN', { place: String(i + 1) })} maxLength={80} autoComplete="off"
                   value={c.words} onChange={(e) => setChoice(c.key, e.target.value)} />
                 {removable && (
-                  <button type="button" className="btn btn-quiet sv-choice__x" aria-label={`Remove choice ${i + 1}`}
+                  <button type="button" className="btn btn-quiet sv-choice__x" aria-label={wt('people.fd.removeChoiceN', { place: String(i + 1) })}
                     onClick={() => setChoices((list) => list.filter((x) => x.key !== c.key))}>✕</button>
                 )}
               </div>
@@ -140,17 +139,17 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
           })}
           {choices.length < CHOICES_MAX && (
             <button type="button" className="btn btn-quiet ops-tap sv-choice__add" onClick={() => setChoices((list) => [...list, row('')])}>
-              + Add a choice
+              {wt('people.fd.addChoice')}
             </button>
           )}
         </div>
       )}
       {kind === 'choice' && (
         <div className="field">
-          <span className="sv-label" id={`${uid}-show`}>Show as</span>
+          <span className="sv-label" id={`${uid}-show`}>{wt('people.fd.showAs')}</span>
           <div className="sv-kinds" role="group" aria-labelledby={`${uid}-show`}>
-            {[['buttons', 'Buttons'], ['list', 'Scroll-down list']].map(([code, label]) => (
-              <button key={code} type="button" className="sv-kind" aria-pressed={display === code} onClick={() => setDisplay(code)}>{label}</button>
+            {[['buttons', 'people.fd.buttons'], ['list', 'people.fd.scrollList']].map(([code, label]) => (
+              <button key={code} type="button" className="sv-kind" aria-pressed={display === code} onClick={() => setDisplay(code)}>{wt(label)}</button>
             ))}
           </div>
         </div>
@@ -158,19 +157,19 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
       {/* A Text field with words on file: it can become a list, if its words suit one. */}
       {initial && initial.kind === 'text' && kind === 'text' && initial.filled > 0 && !initial.as_written_of && !initial.converting && (
         initial.suits
-          ? <button type="button" className="btn btn-quiet ops-tap fd-tolist" onClick={onList}>Turn into a list</button>
-          : <p className="fd-why muted">Its words are mostly different — it doesn’t suit a list.</p>
+          ? <button type="button" className="btn btn-quiet ops-tap fd-tolist" onClick={onList}>{wt('people.fd.turnIntoList')}</button>
+          : <p className="fd-why muted">{wt('people.fd.notSuited')}</p>
       )}
       <VolunteersSwitch on={volunteers && !sensitive} onChange={setVolunteers} disabled={busy || sensitive} />
       <div className="fd-private-sw">
-        <Switch on={sensitive} label="Private" disabled={busy}
+        <Switch on={sensitive} label={wt('people.fd.private')} disabled={busy}
           onChange={(on) => { setSensitive(on); if (on) setVolunteers(false); }} />
-        <p className="fd-why muted">Never shown to volunteers, put in downloads, walked, called or used to pick who gets a message.</p>
+        <p className="fd-why muted">{wt('people.fd.privateWhy')}</p>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="ops-actions">
         <button type="submit" className={`btn ops-tap ${primary ? 'btn-primary' : 'ops-solid'}`} disabled={busy}>{submitLabel}</button>
-        <button type="button" className="btn btn-quiet ops-tap" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-quiet ops-tap" onClick={onCancel}>{wt('people.fd.cancel')}</button>
       </div>
     </form>
   );
@@ -178,12 +177,12 @@ function FieldForm({ initial = null, primary = false, submitLabel, busy, onSubmi
 
 const rowSub = (f, all = []) => [
   KIND_LABEL[f.kind],
-  `${fmtN(f.filled)} filled in`,
-  f.volunteers ? 'Volunteers see it' : null,
-  f.sensitive ? 'Private' : null,
-  f.kind === 'choice' && f.display === 'list' ? 'Scroll-down list' : null,
-  f.as_written_of ? `Words kept from ${all.find((x) => x.id === f.as_written_of)?.name || 'a list'}` : null,
-  f.converting ? 'Being turned into a list' : null,
+  filledIn(f.filled),
+  f.volunteers ? wt('people.fd.volunteersSeeIt') : null,
+  f.sensitive ? wt('people.fd.private') : null,
+  f.kind === 'choice' && f.display === 'list' ? wt('people.fd.scrollList') : null,
+  f.as_written_of ? wt('people.fd.keptFrom', { name: all.find((x) => x.id === f.as_written_of)?.name || wt('people.fd.aList') }) : null,
+  f.converting ? wt('people.fd.converting') : null,
 ].filter(Boolean).join(' · ');
 
 function FieldRow({ f, all, index, total, open, busy, onToggle, onSave, onMove, onRetire, onList }) {
@@ -199,18 +198,18 @@ function FieldRow({ f, all, index, total, open, busy, onToggle, onSave, onMove, 
       </button>
       {open && (
         <div className="ops-body" id={bodyId}>
-          <FieldForm initial={f} submitLabel="Save" busy={busy} onSubmit={onSave} onCancel={onToggle} onList={onList} />
+          <FieldForm initial={f} submitLabel={wt('people.fd.save')} busy={busy} onSubmit={onSave} onCancel={onToggle} onList={onList} />
           <div className="ops-actions sv-qmove">
-            <button type="button" className="btn ops-tap" disabled={busy || index === 0} onClick={() => onMove(-1)}>Move up</button>
-            <button type="button" className="btn ops-tap" disabled={busy || index === total - 1} onClick={() => onMove(1)}>Move down</button>
+            <button type="button" className="btn ops-tap" disabled={busy || index === 0} onClick={() => onMove(-1)}>{wt('people.fd.moveUp')}</button>
+            <button type="button" className="btn ops-tap" disabled={busy || index === total - 1} onClick={() => onMove(1)}>{wt('people.fd.moveDown')}</button>
             {confirm ? (
-              <span className="ops-confirm" role="group" aria-label="Take off this field">
-                <span>Take off? Everything filled in is kept.</span>
-                <button type="button" className="btn ops-tap sv-danger" disabled={busy} onClick={onRetire}>Yes</button>
-                <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>No</button>
+              <span className="ops-confirm" role="group" aria-label={wt('people.fd.takeOffThis')}>
+                <span>{wt('people.fd.takeOffAsk')}</span>
+                <button type="button" className="btn ops-tap sv-danger" disabled={busy} onClick={onRetire}>{wt('people.fd.yes')}</button>
+                <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(false)}>{wt('people.fd.no')}</button>
               </span>
             ) : (
-              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(true)}>Take off</button>
+              <button type="button" className="btn btn-quiet ops-tap" onClick={() => setConfirm(true)}>{wt('people.fd.takeOff')}</button>
             )}
           </div>
         </div>
@@ -225,19 +224,19 @@ function TakenOff({ fields, busy, onRestore }) {
   return (
     <div className="ops-foot">
       <button type="button" className="ops-more disclose" aria-expanded={open} aria-controls="fd-off" onClick={() => setOpen((v) => !v)}>
-        Taken off · {fields.length}
+        {wt('people.fd.takenOffCount', { count: String(fields.length) })}
       </button>
       {open && (
-        <ol id="fd-off" className="ops-rows ops-more-body" aria-label="Taken off">
+        <ol id="fd-off" className="ops-rows ops-more-body" aria-label={wt('people.fd.takenOff')}>
           {fields.map((f) => (
             <li key={f.id} className="ops-item" data-tone="past">
               <div className="ops-row ops-row--static">
                 <span className="ops-row__main">
                   <span className="ops-row__name">{f.name}</span>
-                  <span className="ops-row__sub">{KIND_LABEL[f.kind]} · {fmtN(f.filled)} filled in</span>
+                  <span className="ops-row__sub">{KIND_LABEL[f.kind]} · {filledIn(f.filled)}</span>
                 </span>
                 <span className="ops-row__end">
-                  <button type="button" className="btn ops-tap" disabled={busy} onClick={() => onRestore(f)}>Bring back</button>
+                  <button type="button" className="btn ops-tap" disabled={busy} onClick={() => onRestore(f)}>{wt('people.fd.bringBack')}</button>
                 </span>
               </div>
             </li>
@@ -293,11 +292,11 @@ export default function Fields() {
     return r;
   };
 
-  const back = <Link to="/people" className="ops-back">← People</Link>;
+  const back = <Link to="/people" className="ops-back">{wt('people.fd.backPeople')}</Link>;
   // The same head whatever the list's state: where you are, then why it's empty.
-  const head = <>{back}<div className="ops-head"><h1>Profile fields</h1></div></>;
+  const head = <>{back}<div className="ops-head"><h1>{wt('people.fd.title')}</h1></div></>;
   if (noSignal(q)) return <div className="ops-page fd-page">{head}<NoSignal /></div>;
-  if (q.isPending) return <div className="ops-page fd-page">{head}<p className="muted">Loading…</p></div>;
+  if (q.isPending) return <div className="ops-page fd-page">{head}<p className="muted">{wt('people.fd.loading')}</p></div>;
   if (q.isError) return <div className="ops-page fd-page">{head}<p className="error" role="alert">{q.error.message}</p></div>;
   // No signal: the list as last loaded here, every change off.
   const locked = busy || !online;
@@ -312,13 +311,13 @@ export default function Fields() {
   const typed = live.filter((f) => f.kind === 'text' && f.filled > 0 && !f.as_written_of && LISTABLE_NAMES.includes(f.name.trim().toLowerCase()));
 
   const add = async (input) => {
-    const r = await run('field.create', input, `✓ Added “${input.name}”`);
+    const r = await run('field.create', input, wt('people.fd.added', { name: input.name }));
     if (r.res) setParams({}, { replace: true });
     return r.error;
   };
   const save = (f) => async (input) => {
     if (!Object.keys(input).length) { setOpenId(null); return null; }
-    const r = await run('field.update', { id: f.id, ...input }, '✓ Saved');
+    const r = await run('field.update', { id: f.id, ...input }, wt('people.fd.saved'));
     if (r.res) setOpenId(null);
     return r.error;
   };
@@ -329,7 +328,7 @@ export default function Fields() {
     inPlace('field.reorder', { ids });
   };
   const retire = async (f) => {
-    const r = await inPlace('field.retire', { id: f.id }, `✓ Took off “${f.name}” — kept what’s filled in`);
+    const r = await inPlace('field.retire', { id: f.id }, wt('people.fd.tookOff', { name: f.name }));
     if (r.res) setOpenId(null);
   };
 
@@ -337,7 +336,7 @@ export default function Fields() {
     <div className="ops-page fd-page">
       {back}
       <div className="ops-head">
-        <h1>Profile fields</h1>
+        <h1>{wt('people.fd.title')}</h1>
         {!adding && (
           <div className="ops-actions">
             <button type="button" className="btn ops-tap" disabled={!online || locked}
@@ -345,41 +344,41 @@ export default function Fields() {
                 const r = await run('field.standard', {}, null);
                 if (r.error) { setError(r.error); return; }
                 const added = r.res?.added || [];
-                setSaid(added.length ? `✓ Added ${added.length} standard ${added.length === 1 ? 'field' : 'fields'}: ${added.map((f) => f.name).join(', ')}` : 'The standard fields are all here already.');
+                setSaid(added.length ? wt('people.fd.addedStandard', { n: added.length, count: String(added.length), names: added.map((f) => f.name).join(', ') }) : wt('people.fd.allHere'));
               }}>
-              Add the standard fields
+              {wt('people.fd.addStandard')}
             </button>
             <button type="button" className="btn btn-primary ops-tap" disabled={!online}
               onClick={() => { setOpenId(null); setSaid(null); setParams({ add: '1' }); }}>
-              Add a field
+              {wt('people.fd.addField')}
             </button>
           </div>
         )}
       </div>
-      {!online && <NeedsSignalLine>Changing fields needs signal</NeedsSignalLine>}
+      {!online && <NeedsSignalLine>{wt('people.fd.needsSignal')}</NeedsSignalLine>}
 
       {said && <p className="ops-done" role="status">{said}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {typed.length > 0 && !adding && (
         <div className="fd-notice" role="note">
-          <p>{typed.map((f) => f.name).join(' and ')} {typed.length > 1 ? 'can be pick lists now.' : 'can be a pick list now.'}</p>
+          <p>{typed.length === 1 ? wt('people.fd.canBeOne', { name: typed[0].name }) : typed.length === 2 ? wt('people.fd.canBeTwo', { first: typed[0].name, second: typed[1].name }) : wt('people.fd.canBeMany', { names: typed.map((f) => f.name).join(', ') })}</p>
           {typed.map((f) => (
             <button key={f.id} type="button" className="btn btn-quiet ops-tap" onClick={() => toList(f.id)}>
-              {f.converting ? `${f.name} is being turned into a list` : `Turn ${f.name} into a list`}
+              {wt(f.converting ? 'people.fd.nameConverting' : 'people.fd.turnName', { name: f.name })}
             </button>
           ))}
         </div>
       )}
 
       {adding && (
-        <FieldForm key={`add-${live.length}`} primary submitLabel="Add field" busy={locked}
+        <FieldForm key={`add-${live.length}`} primary submitLabel={wt('people.fd.addFieldSubmit')} busy={locked}
           onSubmit={add} onCancel={() => setParams({})} />
       )}
 
       {live.length === 0 ? (
-        !adding && <p className="ops-empty">No fields yet.</p>
+        !adding && <p className="ops-empty">{wt('people.fd.none')}</p>
       ) : (
-        <ol className="ops-rows" aria-label="Fields">
+        <ol className="ops-rows" aria-label={wt('people.fd.fields')}>
           {live.map((f, i) => (
             <FieldRow
               key={f.id}
@@ -399,7 +398,7 @@ export default function Fields() {
         </ol>
       )}
 
-      <TakenOff fields={off} busy={locked} onRestore={(f) => inPlace('field.restore', { id: f.id }, `✓ “${f.name}” is back`)} />
+      <TakenOff fields={off} busy={locked} onRestore={(f) => inPlace('field.restore', { id: f.id }, wt('people.fd.isBack', { name: f.name }))} />
     </div>
   );
 }

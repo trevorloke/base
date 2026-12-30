@@ -142,6 +142,12 @@ try {
     check('its columns and counts read in French', /Texte collé/.test(impCols) && /2 lignes/.test(impCols) && /Nom complet/.test(impCols) && /2 colonnes sur 2/.test(impCols) && !/Match columns|Don’t import/.test(impCols), impCols.slice(0, 300));
     await page.screenshot({ path: `${SHOTS}/${label}-6b-import.png`, fullPage: true });
 
+    // Profile fields read in French.
+    await page.goto(`${BASE}/admin/people/fields`, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Champs de profil', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
+    const fieldsText = await page.locator('.fd-page').first().innerText().catch(() => '');
+    check('Profile fields read in French', /Champs de profil/.test(fieldsText) && /Ajouter un champ/.test(fieldsText) && /← Personnes/.test(fieldsText) && !/Profile fields|Add a field|No fields yet|Add the standard fields/.test(fieldsText), fieldsText.replace(/\n/g, ' / ').slice(0, 300));
+
     // The walking list's chooser reads in French.
     await page.goto(`${BASE}/admin/reports/walk`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Liste de porte-à-porte', level: 1 }).waitFor({ timeout: 15000 }).catch(() => {});
