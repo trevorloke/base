@@ -100,6 +100,7 @@ const WebsiteLanguageLegal = lazy(() => import('./pages/WebsiteLanguageLegal.jsx
 const PathToWin = lazy(() => import('./pages/PathToWin.jsx'));
 const City = lazy(() => import('./pages/City.jsx'));
 const Crews = lazy(() => import('./pages/Crews.jsx'));
+const Stakeholders = lazy(() => import('./pages/Stakeholders.jsx'));
 const Ask = lazy(() => import('./pages/Ask.jsx'));
 // The voter guide (VG): "Where to vote" for every role, and its desk screen.
 const VoteInfo = lazy(() => import('./pages/VoteInfo.jsx'));
@@ -194,7 +195,7 @@ function NotForYou({ me }) {
 
 // A desk address typed into the field app (an old bookmark, a link in an
 // email): the admin has it. Volunteers go home, as before.
-const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|city|crews|ask|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
+const DESK_PATHS = /^\/(people(\/(import|fields|connected|duplicates|membership-form))?|shifts\/volunteers|money|lists|reports|data|city|crews|stakeholders|ask|outreach|media|ladders|follow-ups|surveys|scripts|rating-scale|settings|team|admin|inbox\/settings|passes|voted|requests|decide|field-report|banks\/new|website|activity|path-to-win|gatherings)(\/|$)/;
 function FieldFallback() {
   const ctx = useOutletContext();
   const { pathname, search } = useLocation();
@@ -229,6 +230,7 @@ const ROUTE_AREA = [
   [/^\/path-to-win/, 'data'],
   [/^\/city/, 'data'],
   [/^\/crews/, 'shifts'],
+  [/^\/stakeholders/, 'outreach'],
   [/^\/ask/, 'data'],
   // Managers only, as GET /api/dashboard.
   [/^\/activity(\/|$)/, 'admin'],
@@ -451,6 +453,7 @@ export default function App({ mode = 'field' }) {
           <Route path="/path-to-win" element={<PathToWin />} />
           <Route path="/city" element={<City />} />
           <Route path="/crews" element={<Crews />} />
+          <Route path="/stakeholders" element={<Stakeholders />} />
           <Route path="/ask" element={<Ask />} />
           <Route path="/activity" element={<Activity />} />
         </Route>

@@ -33,6 +33,7 @@ import { useThisDevice } from './components/queued.js';
 import { forgetPhoneCopies, keepOnlyMine } from './components/OfflineCache.js';
 import { letterDraftCount, setLetterScope } from './components/letterDrafts.js';
 import { useGotvLive } from './components/GotvLive.js';
+import { useLive } from './components/Live.js';
 import { useVotedMode } from './components/Voted.jsx';
 import { gotvNoteCount, clearGotvNotes } from './components/gotvNotes.js';
 import { useKeptTime } from './components/KeptCopies.js';
@@ -395,6 +396,8 @@ function SignedInShell({ who, mode }) {
   // GOTV's live list (components/GotvLive.js): one stream per browser while
   // GOTV is active for this person.
   useGotvLive(useVotedMode().status, me);
+  // What just changed, by name (components/Live.js): the screens showing it read again.
+  useLive(me);
   const badge = (n) => (n.to === '/calls' && unread > 0
     ? <span className="tab-badge mono"><span aria-hidden="true">{unread}</span><span className="tab-sr">{` · ${t('common.nav.newReplies', { n: unread })}`}</span></span>
     : null);

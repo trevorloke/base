@@ -252,6 +252,9 @@ try {
     // Settings → Members (the team): inviting, the members list and the two-step line read in French.
     await page.goto(`${BASE}/admin/settings`, { waitUntil: 'domcontentloaded' });
     await page.getByText('Membres').first().waitFor({ timeout: 15000 }).catch(() => {});
+    // The two-step line is asked for apart from the members (Team.jsx) and
+    // is on the screen only once its own answer is in: waited for as well.
+    await page.getByText('Connexion en deux étapes').first().waitFor({ timeout: 15000 }).catch(() => {});
     const teamText = await page.locator('.ot-page').innerText();
     check('The team reads in French', /Membres/.test(teamText) && /\(vous\)/.test(teamText) && /depuis le/.test(teamText) && /Connexion en deux étapes/.test(teamText) && /Rôles/.test(teamText) && !/\(you\)|Two-step sign-in|Get invite link|Send invite/.test(teamText), teamText.replace(/\n/g, ' / ').slice(0, 400));
     // The switch for deleting people, on the same screen, reads in French.

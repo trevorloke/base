@@ -427,11 +427,17 @@ try {
   const mailed = await desk.evaluate(async () => {
     const act = async (name, input) => { const r = await fetch(`/api/actions/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }); return { status: r.status, json: await r.json().catch(() => null) }; };
     const sub = await act('subscription.add', { email: 'ana.reader@example.org', name: 'Ana Example' });
+    // A campaign made on a production server starts with email off
+    // (server/lib/services.js): its manager turns it on, as in Settings →
+    // Usage, and then the newsletter goes out.
+    const on = await act('service.switch', { service: 'email', on: true });
     const sent = await act('blast.send', { kind: 'newsletter', subject: 'Hello', body: 'Words for everyone.' });
-    return { sub: sub.status, sent: sent.status, counts: sent.json?.counts };
+    return { sub: sub.status, on: on.status, sent: sent.status, counts: sent.json?.counts };
   });
-  for (let i = 0; i < 40 && !fake.sent.length; i += 1) await sleep(250);
-  const letter = fake.sent.find((m) => m.to === 'ana.reader@example.org');
+  // Waited for by its reader: an earlier email to someone else is not it.
+  const mine = (m) => m.to === 'ana.reader@example.org';
+  for (let i = 0; i < 40 && !fake.sent.some(mine); i += 1) await sleep(250);
+  const letter = fake.sent.find(mine);
   const letterText = JSON.stringify(letter?.body || '');
   check('a newsletter is sent', Boolean(letter), JSON.stringify(mailed));
   check('and holds none of it', Boolean(letter) && letterText.length > 40 && SIGNS.every((re) => !re.test(letterText)), SIGNS.filter((re) => re.test(letterText)).join(' '));

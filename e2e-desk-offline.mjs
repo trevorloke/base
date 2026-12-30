@@ -79,8 +79,38 @@ const until = async (fn, ms = 15000) => {
 const tileSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e7e3d6"/></svg>';
 const routeTiles = (c) => c.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: tileSvg() }));
 
-const browser = await launchChromium();
+// The browser keeps no compiled code with a script it has run
+// (--v8-cache-options=none). That makes a fault of the browser the nightly
+// runs (Chromium 153) rare; it does not remove it. The fault: a script that
+// the desk's service worker answered from its cache is handed to the page
+// only once the browser has read what is kept beside it (compiled code, or
+// nothing). If the script's body has finished by then and the worker's memory
+// is collected in that moment, the answer is ended instead (net::ERR_ABORTED).
+// The desk then shows "This screen didn’t load" (a blank page, if it was the
+// page's first script), and the suite's next wait or check fails. With
+// nothing kept the read is short and seldom outlasts the body: in two traced
+// runs 3 and 6 scripts were open to the fault, against 16 to 32 in four runs
+// with compiled code kept.
+// Measured on the nightly's machines, the suite run to a step again and
+// again. At the profile opened from Today (section 5): as it was, 3 runs of
+// 40 stopped there; with this argument, 0 of 60. At the profile opened with
+// no signal: 1 of 301 as it was; 0 of 149 with this argument. With the
+// worker's memory collected over and over while the screen loads: 13 of 18
+// and 41 of 49 as it was; 0 of 20 and 1 of 74 with this argument.
+// It is the browser's and not the desk's: Chromium's own source has since
+// stopped it (service_worker_subresource_loader.cc, OnBodyReadingComplete),
+// and this argument can go when the pinned browser carries that. Nothing the
+// suite checks rests on compiled code being kept.
+const browser = await launchChromium({ args: ['--v8-cache-options=none'] });
 const errors = [];
+// A script the browser ended on a page of this suite is named in the log as it
+// happens, so a wait or a check that fails after one says whose it is (above).
+const noteEnded = (context) => {
+  context.on('requestfailed', (r) => {
+    if (r.resourceType() === 'script' && /ERR_ABORTED/.test((r.failure() || {}).errorText || '')) console.log(`NOTE  the browser ended a script (net::ERR_ABORTED): ${new URL(r.url()).pathname}`);
+  });
+  return context;
+};
 const KEPT = /No signal · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i;
 const FIELDS = 'main.page input:not([type=checkbox]), main.page select, main.page textarea, main.page button, main.page a.btn';
 
@@ -157,7 +187,7 @@ const goOnline = async (ctx, page) => {
 // ════════════════════════════════════════════════════════════════════════════
 // 1. Manager on a laptop, with signal: the sample campaign, every desk screen once
 // ════════════════════════════════════════════════════════════════════════════
-const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const ctx = noteEnded(await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' }));
 await routeTiles(ctx);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
@@ -465,8 +495,10 @@ await page.route('**/api/persons?*', (route) => route.abort('internetdisconnecte
 await D.go('/people');
 await page.waitForSelector('.pp-table tbody tr', { timeout: 8000 }).catch(() => {});
 t = await D.text();
+// (A time of day, or a date: a copy kept before midnight is "from Dec 28"
+// after it, which a run across midnight in Vancouver read here.)
 check('wifi with no internet: People shows the kept list, "No answer · from <time>", no error line',
-  /No answer · from \d{1,2}:\d{2} (am|pm)/i.test(await D.kept()) && (await countOf(page)) === countOnline && !/check your signal|No signal — the list loads/.test(t), `${await D.kept()} · ${t.slice(0, 160)}`);
+  /No answer · from (\d{1,2}:\d{2} (am|pm)|[A-Z][a-z]{2} \d{1,2})/i.test(await D.kept()) && (await countOf(page)) === countOnline && !/check your signal|No signal — the list loads/.test(t), `${await D.kept()} · ${t.slice(0, 160)}`);
 await page.unroute('**/api/persons?*');
 // …and reloading there (the sign-in check gets no answer either): never sent to Sign in.
 await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
@@ -476,13 +508,29 @@ t = await D.text();
 check('wifi with no internet, reloaded: still signed in, the kept People list, "No answer · from <time>"',
   !/\/login/.test(page.url()) && !/Sign in/.test(await D.main()) && (await countOf(page)) === countOnline && /No answer · from/i.test(await D.kept()), `${page.url()} · ${t.slice(0, 160)}`);
 await D.shot('09-no-answer-reload');
+// The internet back. The page asks again by itself: the sign-in check (every
+// 15 s, App.jsx), then the names, then their count (People.jsx: the total is
+// asked for apart from the names). Waited for by those two answers, not by
+// the screen alone: while the names are on their way the strip is already
+// gone (KeptCopies.js: with signal, a copy being loaded again isn't said to
+// be one) and the count still reads off the kept list — which looks like the
+// end and isn't; the count reads "Loading…" next, until its own answer.
+const again = { names: false, count: false };
+const hear = (res) => {
+  if (!res.ok()) return;
+  const path = new URL(res.url()).pathname;
+  if (path === '/api/persons') again.names = true;
+  if (path === '/api/persons/count') again.count = true;
+};
+page.on('response', hear);
 await page.unroute('**/api/**');
-// The strip clears as the names come back fresh; the total is asked for apart
-// from them (People.jsx: a count takes longer than the first names), so wait
-// for both, not for the strip alone — the count reads "Loading…" in between.
-await until(async () => !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline, 25000);
-check('…the internet back: it asks again by itself and the strip clears', !(await page.$('.offline-strip__kept')) && (await countOf(page)) === countOnline,
-  `${await D.kept()} · ${await page.$eval('.pp-count', (el) => el.innerText.replace(/\s+/g, ' ').trim()).catch(() => 'no count')}`);
+// One reading of the screen, for the wait and for the verdict alike.
+const backNow = async () => ({ asked: again.names && again.count, kept: await D.kept(), count: await countOf(page) });
+const isBack = (b) => b.asked && !b.kept && b.count === countOnline;
+const back = (await until(async () => { const b = await backNow(); return isBack(b) ? b : null; }, 25000)) ?? await backNow();
+page.off('response', hear);
+check('…the internet back: it asks again by itself and the strip clears', isBack(back),
+  `${back.kept || 'no strip'} · ${back.count} of ${countOnline} · asked again: names ${again.names ? 'yes' : 'no'}, count ${again.count ? 'yes' : 'no'}`);
 // The server down behind its proxy (502 while it restarts): the kept copies, never "No people yet".
 await page.route('**/api/**', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }));
 await D.go('/people');
@@ -642,13 +690,13 @@ await sleep(800);
 // 6. Volunteer on a phone: keeps only what a volunteer saw
 // ════════════════════════════════════════════════════════════════════════════
 const D2 = D; // the desk's cookies are Sam's now; the manager's API is a fresh context
-const mctx = await browser.newContext();
+const mctx = noteEnded(await browser.newContext());
 const M = helpers(await mctx.newPage(), mctx, true);
 const login = await mctx.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 check('manager signs in again (API) to invite a volunteer', login.ok(), login.status());
 const volEmail = `desk.vol+${tag}@example.org`;
 const vinv = (await M.api('/actions/member.invite', { email: volEmail, role: 'volunteer' })).json;
-const vctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' });
+const vctx = noteEnded(await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'America/Vancouver' }));
 await routeTiles(vctx);
 const vp = await vctx.newPage();
 vp.on('pageerror', (e) => errors.push('[vol] ' + e.message));
@@ -767,7 +815,7 @@ await vctx.close();
 // ════════════════════════════════════════════════════════════════════════════
 // 7. Storage blocked (a private window): today's behaviour, no errors
 // ════════════════════════════════════════════════════════════════════════════
-const pctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' });
+const pctx = noteEnded(await browser.newContext({ viewport: { width: 1360, height: 900 }, timezoneId: 'America/Vancouver' }));
 await pctx.addInitScript(() => {
   for (const name of ['localStorage', 'sessionStorage']) {
     Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });
@@ -800,7 +848,7 @@ await ctx.close();
 void D2;
 
 // ── The books still verify ──
-const relog = await browser.newContext();
+const relog = noteEnded(await browser.newContext());
 const R = helpers(await relog.newPage(), relog, true);
 await relog.request.post(`${BASE}/api/auth/login`, { data: { email: mgrEmail, password: 'surrey-forward-2026' } });
 const v = (await R.api('/audit/verify')).json;

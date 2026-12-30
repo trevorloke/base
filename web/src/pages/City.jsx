@@ -8,6 +8,10 @@
 //   The map      every block: lit, not lit yet, or nobody on file.
 //   The table    the same count by neighbourhood, for a reader who can't
 //                use a map.
+//   Play Saturday  what the coming Saturday's shifts could light (GET
+//                /api/blocks/saturday): the dark blocks on the turfs they
+//                carry, shown on the map while it plays, with the meter
+//                as it would read. A plan, never a count: nothing is saved.
 //   Loading      a manager picks the city's open data file (and, where the
 //                blocks carry no neighbourhood, a file of neighbourhood
 //                shapes). Only when there are no blocks, or on asking.
@@ -56,7 +60,7 @@ const stateOf = (b) => (b.lit ? 'lit' : b.people > 0 ? 'dark' : 'empty');
 const tipOf = (b, w) => (b.lit ? w('city.map.tipLit', { n: b.talked, name: b.name, people: num(b.people) })
   : b.people > 0 ? w('city.map.tipDark', { name: b.name, n: num(b.talked), people: num(b.people), at: num(b.lit_at ?? 1) }) : w('city.map.tipEmpty', { name: b.name }));
 
-function BlockMap({ blocks, turfs, tiles, w }) {
+function BlockMap({ blocks, turfs, tiles, w, play }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const groupRef = useRef(null);
@@ -104,16 +108,19 @@ function BlockMap({ blocks, turfs, tiles, w }) {
       if (ring.length < 3) continue;
       const state = stateOf(b);
       const turf = turfOf.get(b.turf_id);
+      // Playing Saturday: a dark block its crews could light, outlined in its turf's colour.
+      const inPlay = Boolean(play?.has(b.id)) && state === 'dark';
       // A lit block in its turf's colour; on no turf, the page's green.
       const lit = hexOf(turf?.color) || colour.lit;
       const poly = L.polygon(ring, {
-        renderer, className: ['city-block', `city-block--${state}`].join(' '),
-        color: state === 'lit' ? lit : colour.dark, weight: state === 'lit' ? 2 : 1,
-        fillColor: state === 'lit' ? lit : colour.dark, fillOpacity: state === 'lit' ? 0.6 : state === 'dark' ? 0.12 : 0.03,
-        dashArray: state === 'empty' ? [3, 4] : null,
+        renderer, className: ['city-block', `city-block--${inPlay ? 'play' : state}`].join(' '),
+        color: state === 'lit' || inPlay ? lit : colour.dark, weight: state === 'lit' || inPlay ? 2 : 1,
+        fillColor: state === 'lit' || inPlay ? lit : colour.dark, fillOpacity: state === 'lit' ? 0.6 : inPlay ? 0.3 : state === 'dark' ? 0.12 : 0.03,
+        dashArray: state === 'empty' ? [3, 4] : inPlay ? [6, 4] : null,
       }).addTo(group);
       // A tooltip is HTML: the block's name comes from a file and is escaped.
-      poly.bindTooltip(esc(turf ? w('city.map.tipTurf', { tip: tipOf(b, w), turf: turf.name }) : tipOf(b, w)), { sticky: true, className: 'ptw-tt' });
+      const tip = turf ? w('city.map.tipTurf', { tip: tipOf(b, w), turf: turf.name }) : tipOf(b, w);
+      poly.bindTooltip(esc(inPlay ? t('city.play.tip', { tip }) : tip), { sticky: true, className: 'ptw-tt' });
       bounds.push(...ring);
     }
     // Fitted to the blocks once: a later count must not move a map someone is reading.
@@ -122,7 +129,7 @@ function BlockMap({ blocks, turfs, tiles, w }) {
       boundsRef.current = bounds;
       map.fitBounds(bounds, FIT);
     }
-  }, [blocks, turfs, w]);
+  }, [blocks, turfs, w, play]);
   return <div ref={boxRef} className="city-map" role="img" aria-label={w('city.map.label')} />;
 }
 
@@ -246,6 +253,51 @@ function Turfs({ turfs, onDone }) {
   );
 }
 
+// Play Saturday: the plan for the coming Saturday's shifts, in words, and a
+// button that shows it on the map. Only on a map of blocks.
+const SATURDAY_KEY = ['blocks', 'saturday'];
+const dayWords = (day) => fmt.date(`${day}T12:00:00Z`, { opts: { weekday: 'long', month: 'long', day: 'numeric' }, tz: 'UTC' });
+function PlaySaturday({ playing, onPlay }) {
+  const q = useQuery({ queryKey: SATURDAY_KEY, queryFn: () => apiGet('/blocks/saturday'), refetchInterval: 60_000 });
+  const d = q.data;
+  useEffect(() => { if (playing) onPlay(d?.available ? d.blocks : null); }, [d, playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!d?.available) return null;
+  const turfs = new Set(d.shifts.flatMap((s) => s.turfs.map((x) => x.id))).size;
+  const day = dayWords(d.day);
+  const to = (m) => (m && d.meter ? t(m.percent === d.meter.percent ? 'city.play.meterSame' : 'city.play.meter', { from: d.meter.percent, to: m.percent }) : '');
+  return (
+    <section className="city-play" aria-labelledby="city-play-h" data-testid="city-play">
+      <h2 id="city-play-h">{t('city.play.h')}</h2>
+      {d.shifts.length === 0 ? (
+        <p className="city-play__none">{t('city.play.noShifts', { day, link: <Link key="link" to="/shifts">{t('city.play.shiftsLink')}</Link> })}</p>
+      ) : turfs === 0 ? (
+        <p className="city-play__none">{t('city.play.noTurfs', { day, link: <Link key="link" to="/shifts">{t('city.play.shiftsLink')}</Link> })}</p>
+      ) : (
+        <>
+          <p className="city-play__who">
+            {day}: {t('city.play.shifts', { n: d.shifts.length })}, {t('city.play.places', { n: d.people })}, {t('city.play.turfs', { n: turfs })}.
+          </p>
+          <p data-testid="city-play-most">
+            <strong>{t('city.play.most', { n: d.at_most.blocks })}</strong> {to(d.at_most.meter)}
+          </p>
+          {d.at_pace ? (
+            <p data-testid="city-play-pace">
+              {t('city.play.pace', { n: d.at_pace.blocks, per: num(d.at_pace.per_place) })} {to(d.at_pace.meter)}
+            </p>
+          ) : <p className="city-play__none" data-testid="city-play-pace">{t('city.play.noPace')}</p>}
+          <p className="city-play__acts">
+            <button type="button" className="btn" aria-pressed={playing} disabled={d.at_most.blocks === 0}
+              onClick={() => onPlay(playing ? null : d.blocks)}>
+              {playing ? t('city.play.stop') : t('city.play.go')}
+            </button>
+            <span className="city-play__hint">{playing ? t('city.play.showing') : t('city.play.hint')}</span>
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Meter({ data, w }) {
   const { meter, race, people } = data;
   if (!meter || !race) {
@@ -341,6 +393,8 @@ export default function City() {
   const { me } = useOutletContext() ?? {};
   const qc = useQueryClient();
   const manager = me?.role === 'manager';
+  // The blocks Play Saturday is showing on the map, or null when it isn't playing.
+  const [play, setPlay] = useState(null);
   const q = useQuery({ queryKey: CITY_KEY, queryFn: ({ signal }) => apiGet('/blocks', { signal }), refetchInterval: 30_000 });
   const tilesQ = useQuery({ queryKey: ['mapConfig'], queryFn: () => apiGet('/map/config'), staleTime: 10 * 60_000, retry: 1 });
   const tiles = tilesQ.data?.tiles?.url ? tilesQ.data.tiles : DEFAULT_TILES;
@@ -377,7 +431,8 @@ export default function City() {
         <>
           <Meter data={data} w={w} />
           <p className="city-lit" data-testid="city-lit">{w('city.lit', { n: data.lit, total: num(data.blocks.length) })}</p>
-          <BlockMap blocks={data.blocks} turfs={ridings ? [] : data.turfs} tiles={tiles} w={w} />
+          {!ridings && <PlaySaturday playing={Boolean(play)} onPlay={(ids) => setPlay(ids ? new Set(ids) : null)} />}
+          <BlockMap blocks={data.blocks} turfs={ridings ? [] : data.turfs} tiles={tiles} w={w} play={ridings ? null : play} />
           {/* Turfs are walked: they belong to maps of blocks. */}
           {!ridings && <Turfs turfs={data.turfs || []} onDone={reload} />}
           <section aria-labelledby="city-hoods-h">

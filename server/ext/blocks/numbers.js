@@ -119,3 +119,27 @@ export const myTalks = async (db, ws, userId, from, to) => {
   )).rows[0];
   return { doors: Number(r?.doors) || 0, conversations: Number(r?.conversations) || 0 };
 };
+
+// Play Saturday: the shifts that start on one day in the campaign's zone,
+// each with the places filled (not declined, not a no-show) and the turfs
+// it carries.
+export const shiftsOn = async (db, ws, tz, day) => {
+  const shifts = (await db.query(
+    `select s.id, s.title, s.starts_at, s.ends_at,
+            (select count(*)::int from shift_assignments a
+              where a.shift_id = s.id and a.workspace_id = s.workspace_id and a.status in ('assigned', 'confirmed', 'completed')) as people
+       from shifts s
+      where s.workspace_id = $1 and s.deleted_at is null and (s.starts_at at time zone $2)::date = $3::date
+      order by s.starts_at, s.id`, [ws, tz, day])).rows;
+  const turfs = shifts.length ? (await db.query(
+    `select st.shift_id, t.id, t.name from shift_turfs st join turfs t on t.id = st.turf_id and t.deleted_at is null
+      where st.workspace_id = $1 and st.shift_id = any($2::uuid[]) order by t.name, t.id`, [ws, shifts.map((s) => s.id)])).rows : [];
+  return shifts.map((s) => ({ ...s, turfs: turfs.filter((t) => t.shift_id === s.id).map((t) => ({ id: t.id, name: t.name })) }));
+};
+
+// The places held on shifts that carried a turf and started between from and to.
+export const placesHeld = async (db, ws, from, to) => (await db.query(
+  `select count(*)::int as n from shift_assignments a join shifts s on s.id = a.shift_id and s.workspace_id = a.workspace_id
+    where a.workspace_id = $1 and s.deleted_at is null and a.status in ('assigned', 'confirmed', 'completed')
+      and s.starts_at >= $2::timestamptz and s.starts_at < $3::timestamptz
+      and exists (select 1 from shift_turfs st where st.shift_id = s.id)`, [ws, from, to])).rows[0].n;

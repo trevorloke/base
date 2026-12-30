@@ -25,7 +25,8 @@
 // person who moves, or a block file loaded again, never leaves a count
 // behind. The counts are kept a minute per campaign and dropped when a
 // conversation is logged or people come in, so a logged conversation lights
-// its block on the next read (at most one recount every 10 seconds).
+// its block on the next read. Screens are told at once that it changed
+// (ext/live), so the next read is within a second or two.
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { racesFor } from '@base-win/shared/canvass';
@@ -35,8 +36,10 @@ import { readSettings } from '../pathtowin/actions.js';
 import { winNumber } from '../pathtowin/rules.js';
 import { blocksFrom, shapeOf, MAX_BLOCKS } from './geojson.js';
 import { pointInPolygon } from '../../lib/geo.js';
-import { blockRows, turfCrews, myBlocks, lastShiftOf, myTalks } from './numbers.js';
-import { shareOf, tally, meterOf, ownersOf, mineOf, SCOPES, SCOPE_NAMES, scopeFor, isLit, litAt } from './rules.js';
+import { blockRows, turfCrews, myBlocks, lastShiftOf, myTalks, shiftsOn, placesHeld } from './numbers.js';
+import { isoDayIn } from '@base-win/shared/i18n/format.js';
+import { now } from '../../lib/clock.js';
+import { shareOf, tally, meterOf, ownersOf, mineOf, SCOPES, SCOPE_NAMES, scopeFor, isLit, litAt, playOf, saturdayOf, PLAY_WEEKS } from './rules.js';
 
 export const sql = `
 create table if not exists blocks (
@@ -71,7 +74,6 @@ alter table map_scopes drop constraint if exists map_scopes_scope_check;
 `;
 
 const KEEP_MS = 60_000;
-const RECOUNT_MS = 10_000;
 // workspace id → { at, stale, promise }
 const kept = new Map();
 export const forget = (ws) => { const k = kept.get(ws); if (k) k.stale = true; };
@@ -87,7 +89,9 @@ export const scopeOf = async (db, ws) => {
 const rowsFor = (db, ws, fresh) => {
   const k = kept.get(ws);
   const age = k ? Date.now() - k.at : Infinity;
-  if (k && !fresh && (age < RECOUNT_MS || (!k.stale && age < KEEP_MS))) return k.promise;
+  // A count stands until something it counts changes (forget), or a minute.
+  // Readers arriving together share the one count under way.
+  if (k && !fresh && !k.stale && age < KEEP_MS) return k.promise;
   const next = { at: Date.now(), stale: false, promise: Promise.all([blockRows(db, ws), turfCrews(db, ws), scopeOf(db, ws)])
       .then(([counted, turfs, scope]) => {
         // Each row says whether it is lit, by this campaign's rule.
@@ -313,6 +317,33 @@ api.get('/blocks/wrap', async (c) => {
   });
 });
 
+// Play Saturday, for the desk: what the coming Saturday's shifts could
+// light (rules.js playOf). Only on a map of blocks; a map of ridings or
+// wards has no turfs to walk.
+const DAY_MS = 86_400_000;
+api.get('/blocks/saturday', async (c) => {
+  const db = c.get('db');
+  const ctx = c.get('ctx');
+  const ws = ctx.workspaceId;
+  const tz = ctx.workspace?.settings?.tz || 'America/Vancouver';
+  const at = now();
+  const day = saturdayOf(Array.from({ length: 7 }, (_, i) => isoDayIn(tz, new Date(at + i * DAY_MS))));
+  const [{ rows, owners, scope }, race] = await Promise.all([rowsFor(db, ws, c.req.query('fresh') === '1'), raceOf(db, ws)]);
+  if (scope.unit !== 'block' || !rows.length) return c.json({ day, available: false, shifts: [] });
+  const from = new Date(at - PLAY_WEEKS * 7 * DAY_MS);
+  const [shifts, places] = await Promise.all([shiftsOn(db, ws, tz, day), placesHeld(db, ws, from.toISOString(), new Date(at).toISOString())]);
+  const people = rows.reduce((a, r) => a + r.people, 0);
+  const lately = rows.filter((r) => r.lit && r.first_at && new Date(r.first_at).getTime() >= from.getTime()).length;
+  return c.json({
+    day, available: true, shifts,
+    ...playOf({
+      rows, owners, share: race ? shareOf(race.supporters_needed, people) : null,
+      shifts: shifts.map((s) => ({ id: s.id, people: s.people, turfs: s.turfs.map((t) => t.id) })),
+      history: { blocks: lately, places, weeks: PLAY_WEEKS },
+    }),
+  });
+});
+
 // A logged conversation, an import, the sample, a person moved or removed:
 // the next read counts again.
 const MOVES = /^(import\.|sample\.)/;
@@ -324,5 +355,5 @@ export const hooks = {
 
 // A city's file of blocks is far bigger than a form.
 export const bodyMax = { '/api/actions/blocks.load': 16 * 1024 * 1024 };
-export const deskOnlyReads = ['/blocks'];
+export const deskOnlyReads = ['/blocks', '/blocks/saturday'];
 export const exportTables = ['blocks', 'map_scopes'];

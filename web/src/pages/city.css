@@ -36,3 +36,10 @@
 .city-scope__about { display: block; color: var(--text-2); font-size: 14px; }
 .city-scope__pct { max-width: 6em; padding: 8px 10px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }
 .city-captain { min-height: var(--ctl); max-width: 100%; padding: 6px 8px; font: inherit; border: var(--border); border-radius: var(--r-ctrl); background: var(--paper-0); color: inherit; }
+
+/* Play Saturday: the plan card above the map. */
+.city-play { padding: var(--s-4); background: var(--paper-0); border: var(--border); border-radius: var(--r-card); margin-bottom: var(--s-4); }
+.city-play h2 { margin: 0 0 var(--s-2); font-size: 17px; }
+.city-play p { margin: 0 0 var(--s-2); }
+.city-play__who, .city-play__none, .city-play__hint { color: var(--text-2); font-size: 14px; }
+.city-play__acts { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin: var(--s-3) 0 0; }

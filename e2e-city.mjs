@@ -114,10 +114,13 @@ await page.screenshot({ path: `${SHOTS}/03-lit-390.png`, fullPage: true });
 await page.setViewportSize({ width: 1360, height: 900 });
 
 // ── The last block needed lights the meter to 100% without a reload ──
+// Nothing nudges the screen: the live stream (components/Live.js) tells it.
+await sleep(2200);
+const litAt = Date.now();
 await api('/actions/contact.log', { person_id: w1.id, channel: 'text', outcome: 'contacted' });
-await api('/blocks?fresh=1');
-await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter')?.innerText || ''), null, { timeout: 45000 }).catch(() => {});
+await page.waitForFunction(() => /100%/.test(document.querySelector('.city-meter')?.innerText || ''), null, { timeout: 10000, polling: 50 }).catch(() => {});
+const litIn = Date.now() - litAt;
+check('it is on this screen within two seconds, told by the live stream', /100%/.test(await page.locator('.city-meter').innerText()) && litIn < 2000, `${litIn} ms`);
 check('a new conversation lights its block on this screen without a reload', /100%/.test(await page.locator('.city-meter').innerText()) && await page.locator('.city-map path.city-block--lit').count() === 3,
   await page.locator('.city-meter').innerText());
 
@@ -150,6 +153,63 @@ await page.setViewportSize({ width: 390, height: 844 });
 await sleep(400);
 check('390: City with turfs fits', await fits());
 await page.setViewportSize({ width: 1360, height: 900 });
+
+// ── Play Saturday: what the coming Saturday's shifts could light ──
+await page.waitForSelector('[data-testid="city-play"]', { timeout: 15000 });
+check('with no shift on Saturday, Play Saturday says to add one', /No shifts on Saturday, .+ yet/.test(await page.locator('[data-testid="city-play"]').innerText()),
+  await page.locator('[data-testid="city-play"]').innerText());
+// A dark block with someone on file, on a turf, and a Saturday shift that carries the turf.
+const before = (await api('/blocks?fresh=1')).json.blocks;
+// W2 has nobody on file yet.
+const target = before.find((b) => b.name === 'W2');
+const mid = [target.polygon.reduce((a2, c) => a2 + c[0], 0) / target.polygon.length, target.polygon.reduce((a2, c) => a2 + c[1], 0) / target.polygon.length];
+const dara = (await api('/actions/person.create', { name: 'Dara Dark', lat: mid[0], lng: mid[1] })).json.person;
+const satTurf = (await api('/actions/turf.create', { name: 'Saturday side', color: '#c2410c',
+  polygon: [[mid[0] - 0.0007, mid[1] - 0.0007], [mid[0] - 0.0007, mid[1] + 0.0007], [mid[0] + 0.0007, mid[1] + 0.0007], [mid[0] + 0.0007, mid[1] - 0.0007]] })).json.turf;
+const owner = satTurf.id;
+const dayIn = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const satDay = Array.from({ length: 7 }, (_, i) => dayIn(Date.now() + i * 86_400_000)).find((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 6);
+// 11:50 pm in Vancouver, so the shift is still ahead when the suite runs on a Saturday.
+const satShift = (await api('/actions/shift.create', { title: 'Saturday canvass', starts_at: `${satDay}T23:50:00-08:00` })).json.shift;
+await api('/actions/shift.turfs.set', { shift_id: satShift.id, turf_ids: [owner] });
+const walker = (await api('/actions/person.create', { name: 'Sat Walker', email: `sat+${tag}@city.example` })).json.person;
+await api('/actions/shift.assign', { shift_id: satShift.id, person_id: walker.id });
+const plan = (await api('/blocks/saturday?fresh=1')).json;
+check('the plan counts the dark blocks on Saturday’s turfs', plan.available && plan.day === satDay && plan.at_most.blocks === 1 && plan.blocks[0] === target.id && plan.people === 1,
+  JSON.stringify({ ...plan, blocks: plan.blocks?.length }).slice(0, 300));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-play-most"]', { timeout: 15000 });
+const playText = (await page.locator('[data-testid="city-play"]').innerText()).replace(/\s+/g, ' ');
+check('the card says the day, the shift, the places and what could light',
+  playText.includes('1 shift, 1 place filled') && playText.includes('If every crew finishes its turf: 1 more block lit.') && /The meter would (stay at|go from)/.test(playText), playText);
+check('with no shift held yet, it gives no pace and says why', plan.at_pace === null && /No pace yet/.test(playText), playText);
+check('nothing is in play on the map until asked', await page.locator('.city-map path.city-block--play').count() === 0);
+await page.getByRole('button', { name: 'Play Saturday' }).click();
+await page.waitForSelector('.city-map path.city-block--play', { timeout: 10000 });
+check('Play shows exactly those blocks, dashed', await page.locator('.city-map path.city-block--play').count() === plan.at_most.blocks
+  && await page.getByRole('button', { name: 'Stop' }).getAttribute('aria-pressed') === 'true');
+await page.locator('.city-map path.city-block--play').first().hover();
+await sleep(300);
+check('a block in play says so in words', /In play on Saturday/.test(await page.locator('.ptw-tt').first().innerText().catch(() => '')));
+await page.screenshot({ path: `${SHOTS}/07-play-saturday-1360.png`, fullPage: true });
+await page.setViewportSize({ width: 390, height: 844 });
+await sleep(400);
+check('390: City with Play Saturday fits', await fits());
+await page.setViewportSize({ width: 1360, height: 900 });
+await page.getByRole('button', { name: 'Stop' }).click();
+await sleep(300);
+check('Stop puts the map back', await page.locator('.city-map path.city-block--play').count() === 0);
+const afterPlay = (await api('/blocks?fresh=1')).json;
+check('playing saved nothing: the block is still dark', afterPlay.blocks.find((b) => b.id === target.id).lit === false);
+// The plan's props are taken away again (the walker stays on file, with no place), so the rest of this suite sees the city as it was.
+await api('/actions/shift.delete', { id: satShift.id });
+await api('/actions/turf.delete', { id: satTurf.id });
+// Deleting a person takes a manager's typed yes; Dara is moved off the block instead.
+await api('/actions/person.update', { id: dara.id, lat: LAT + 0.5, lng: LNG });
+const tidy = (await api('/blocks?fresh=1')).json;
+check('tidied: one turf, and W2 with nobody on file again', tidy.turfs.length === 1 && tidy.blocks.find((b) => b.id === target.id).people === 0, JSON.stringify(tidy.turfs.map((x) => x.name)));
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
 
 // ── Staff: the city, no loader ──
 const inv = (await api('/actions/member.invite', { email: `sam+${tag}@city.example`, role: 'staff' })).json;
@@ -190,6 +250,60 @@ check('the captain sees their turf: its crew, its lit blocks, and that none are 
 check('390: Today with the turf card fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await vpage.locator('[data-testid="my-turf"]').scrollIntoViewIfNeeded();
 await vpage.screenshot({ path: `${SHOTS}/08-my-turf-390.png` });
+// ── Your circle: the crew's week, and a thank-you in the captain's words ──
+await vpage.waitForSelector('[data-testid="circle"]', { timeout: 15000 });
+const circleApi = (await vapi('/circle')).json.circles[0].members;
+const circleText = (await vpage.locator('[data-testid="circle"]').innerText()).replace(/\s+/g, ' ');
+check('the captain sees their crew by name with each one’s week, and is not in the list themselves',
+  circleApi.length === 1 && circleApi[0].name === 'Marco Manager' && /Your circle/.test(circleText) && circleText.includes('Marco Manager')
+  && circleText.includes(`${circleApi[0].doors} door`) && circleText.includes(`${circleApi[0].conversations} conversation`) && !/Vi Volunteer/.test(circleText), circleText);
+await vpage.locator('[data-testid="circle-member"]').getByRole('button', { name: 'Say thanks' }).click();
+const thanksWords = `Marco, thank you for the doors on 72 Ave. ${tag}`;
+await vpage.getByLabel('Your thanks to Marco Manager').fill(thanksWords);
+check('390: Today with the thank-you box fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await vpage.locator('[data-testid="circle"]').scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/11-circle-390.png` });
+await vpage.getByRole('button', { name: 'Send thanks' }).click();
+await vpage.waitForFunction(() => /Sent\. Marco Manager will see it on their Today/.test(document.querySelector('[data-testid="circle"]')?.innerText || ''), null, { timeout: 15000 });
+check('the thank-you is sent, and the card says where it shows', true);
+check('a second one the same day is refused', (await vapi('/actions/circle.thank', { turf_id: kept.id, user_id: meUser.id, words: 'again' })).status === 409);
+
+// Where the circle talks: the captain's own group, in their own app.
+const groupCard = vpage.locator('[data-testid="circle-group"]');
+check('a circle not set up yet says so', /Tell your crew where you talk/.test(await groupCard.innerText()));
+await groupCard.getByRole('button', { name: 'Set up your circle' }).click();
+await vpage.getByLabel('Name of your circle').fill('East side walkers');
+await vpage.getByLabel('Where it talks').selectOption('whatsapp');
+await vpage.getByLabel('Invite link').fill('https://example.org/not-whatsapp');
+await vpage.getByLabel('Topics').fill('Saturday walks, Lawn signs');
+await groupCard.getByRole('button', { name: 'Save' }).click();
+await groupCard.locator('[role="alert"]').waitFor({ timeout: 15000 });
+check('a link that is not the app’s own is refused, in words', /invite link from the group itself/.test(await groupCard.locator('[role="alert"]').innerText()));
+await vpage.getByLabel('Invite link').fill(`https://chat.whatsapp.com/Invite${tag}`);
+check('390: Today with the circle form fits', await vpage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await groupCard.scrollIntoViewIfNeeded();
+await vpage.screenshot({ path: `${SHOTS}/11b-circle-setup-390.png` });
+await groupCard.getByRole('button', { name: 'Save' }).click();
+await vpage.waitForFunction(() => /East side walkers, on WhatsApp/.test(document.querySelector('[data-testid="circle-group"]')?.innerText || ''), null, { timeout: 15000 });
+check('saved: the captain sees the name, the app and the topics', /Talking about: Saturday walks, Lawn signs/.test(await groupCard.innerText()) && /Your crew see it on their Today/.test(await groupCard.innerText()), await groupCard.innerText());
+
+await page.goto(`${ADMIN}/`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="circle-thanks"]', { timeout: 15000 });
+await page.waitForSelector('[data-testid="crew-group"]', { timeout: 15000 });
+const crewGroup = page.locator('[data-testid="crew-group"]');
+const crewGroupText = (await crewGroup.innerText()).replace(/\s+/g, ' ');
+const way = crewGroup.getByRole('link', { name: 'Open the group' });
+check('the crew member sees where their crew talks, who runs it and the way in',
+  /East side walkers, on WhatsApp/.test(crewGroupText) && /Run by Vi Volunteer, captain of East side/.test(crewGroupText)
+  && await way.getAttribute('href') === `https://chat.whatsapp.com/Invite${tag}` && /noopener/.test(await way.getAttribute('rel')), crewGroupText);
+await crewGroup.scrollIntoViewIfNeeded();
+await page.screenshot({ path: `${SHOTS}/12b-crew-group-1360.png` });
+const thanksText = (await page.locator('[data-testid="circle-thanks"]').innerText()).replace(/\s+/g, ' ');
+check('the crew member reads it on their own Today, in the captain’s words', thanksText.includes(thanksWords) && /From Vi Volunteer, captain of East side/.test(thanksText), thanksText);
+await page.screenshot({ path: `${SHOTS}/12-thanks-1360.png` });
+await page.goto(`${ADMIN}/city`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('[data-testid="city-turf"]', { timeout: 15000 });
+
 // ── The captain asks their own crew to a short shift ──
 check('with no shift short, the captain is offered nothing to ask', await vpage.locator('[data-testid="captain-ask"]').count() === 0);
 const winv = (await api('/actions/member.invite', { email: `wes+${tag}@city.example`, role: 'volunteer' })).json;
